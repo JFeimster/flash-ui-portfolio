@@ -17,6 +17,14 @@ on:
       - "ecosystem/**"
       - "imports/**"
       - "build/**"
+      - "assets/js/product-factory*.mjs"
+      - "assets/js/copilot-core.mjs"
+      - "assets/js/copilot.mjs"
+      - "data/component-vault.json"
+      - "scripts/build-component-vault.mjs"
+      - "tests/product-factory*.mjs"
+      - "tests/asset-product-pipeline.test.mjs"
+      - "tests/copilot*.test.mjs"
       - "data/index.html"
       - "404.html"
       - "index.html"
@@ -72,6 +80,14 @@ on:
       - "ecosystem/**"
       - "imports/**"
       - "build/**"
+      - "assets/js/product-factory*.mjs"
+      - "assets/js/copilot-core.mjs"
+      - "assets/js/copilot.mjs"
+      - "data/component-vault.json"
+      - "scripts/build-component-vault.mjs"
+      - "tests/product-factory*.mjs"
+      - "tests/asset-product-pipeline.test.mjs"
+      - "tests/copilot*.test.mjs"
       - "data/index.html"
       - "404.html"
       - "index.html"
@@ -151,6 +167,15 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
         run: node scripts/smoke-site-generator.mjs
+      - name: Verify Product Factory source catalog and focused regressions
+        run: |
+          node scripts/build-component-vault.mjs
+          git diff --exit-code -- data/component-vault.json
+          node --test tests/product-factory.test.mjs tests/asset-product-pipeline.test.mjs tests/copilot.test.mjs tests/copilot-provider.test.mjs
+      - name: Exercise Product Factory queue, package and Copilot handoff
+        env:
+          PORTFOLIO_BASE_URL: http://127.0.0.1:4173
+        run: node tests/product-factory-browser.mjs
       - name: Exercise Idea Factory
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173

@@ -1,6 +1,13 @@
 # Flash UI Portfolio OS — Task Tracker
 
-> Active development program (2026-11-26): see the release ledger below and `PROJECT_STATUS.md`. The historical batch roadmap remains for traceability; its earlier "next execution" text is superseded by this program.
+> Active development program (2026-11-30): Sequence C Asset-to-Product Factory. Historical batches remain for traceability; their former next-execution text is superseded by this release and the current status in `PROJECT_STATUS.md`.
+
+## Active priority
+
+- [x] Sequence C local implementation: unified `/build/` workflow, component vault, persistent queue, theme-aware prompt composition, guarded source-backed ZIP export, and Creation Copilot handoff.
+- [x] Automated acceptance: 165 Node tests, `/build/` browser flow, queue persistence, Copilot handoff, five-file source-backed ZIP verification, navigation sync across 209 portfolio pages, and protected registry diff check.
+- [ ] Sequence C delivery: PR checks, squash merge, Vercel deployment and canonical production smoke test.
+- [ ] Next: continue the next operator-facing product workflow after Sequence C is production verified; do not restart completed audits or inventory work.
 
 ## Active release ledger
 
@@ -14,7 +21,7 @@ Implementation notes and actual evidence belong in `PROJECT_STATUS.md`; check an
 
 **Repository:** [JFeimster/flash-ui-portfolio](https://github.com/JFeimster/flash-ui-portfolio)  
 **Production:** https://flash-ui-portfolio.vercel.app/  
-**Status:** Batches 19B–20 squash-merged as PR [#91](https://github.com/JFeimster/flash-ui-portfolio/pull/91). Next priority: import/registry intake, then reusable product pipelines.
+**Status:** Sequence C is implemented and locally verified on `sequence-c-asset-to-product-factory`; delivery pending. Production baseline remains the latest verified `main` deployment until the merge and smoke test are confirmed.
 
 ## Operating rules
 
@@ -24,7 +31,7 @@ Implementation notes and actual evidence belong in `PROJECT_STATUS.md`; check an
 - Work in focused batch branches. Run tests, route checks, and preview verification; squash-merge once green and authorized. No merge/deploy for merely drafted scopes.
 - GitHub Issues below are the actionable checklists. Check tasks off **inside the corresponding issue**; this file tracks status and dependency order.
 
-## Immediate next actions
+## Historical next actions (superseded)
 
 - [ ] **#92 — Batch 25 / Registry intake + import triage.** Establish a single-project JSON template, safe proposed canonical edits, additive import flow, duplicate detection and source-based classification. [Issue #92](https://github.com/JFeimster/flash-ui-portfolio/issues/92)
 - [ ] Triage the Batch 19C backlog from `data/batch-19c-import-review.json`: **178 needs classification, 102 standalone application exports, 17 unsupported/failed, 2 duplicate ZIPs**. Counts are candidate *records*, not distinct projects; choose a small evidence-backed cohort.

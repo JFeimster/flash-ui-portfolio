@@ -48,7 +48,8 @@ export function recommendAssets(brief, catalog, graph, packages, limit=5) {
 export function recommendIntegrations(brief, integrations) {
   const text=[brief.idea,brief.problem,brief.features].join(' ').toLowerCase();
   const candidates=[];
-  for(const entry of integrations?.integrations || integrations?.entries || []) {
+  const rows=Array.isArray(integrations)?integrations:(integrations?.integrations || integrations?.entries || []);
+  for(const entry of rows) {
     const label=entry.name || entry.label || entry.id;
     const tokens=words([label,entry.description,entry.category].join(' '));
     const matches=[...tokens].filter(word=>word.length>3 && words(text).has(word));
