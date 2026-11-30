@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {similarity,recommendReuse,integrationAdvice,mcpAdvice,compareAssets} from '../assets/js/asset-intelligence-core.mjs';
+import {similarity,recommendReuse,integrationAdvice,mcpAdvice,compareAssets,reuseAction,reusePlan} from '../assets/js/asset-intelligence-core.mjs';
 
 test('reuse suggestions identify recorded overlap without asserting identity',()=>{
  const a={id:'a',title:'Funding calculator',catalog:{designThemeIds:['dada-riot'],capabilities:['calculator'],audiences:['brokers']}};
@@ -16,4 +16,10 @@ test('comparison leaves missing evidence explicit',()=>{
 });
 test('MCP candidates remain designs rather than live claims',()=>{
  const result=mcpAdvice({title:'Funding calculator',catalog:{}});assert.equal(result[0].name,'Read-only calculation tool');assert.match(result[0].status,/no server/);
+});
+test('reuse action is tied to package and variant evidence, with an independent-build fallback',()=>{
+ const selected={id:'a',catalog:{capabilities:['calculator']}};
+ assert.equal(reuseAction(selected,{id:'b',path:'/b/',catalog:{variantCount:3}}).action,'adapt-variant');
+ assert.equal(reuseAction(selected,{id:'c',path:'/c/',catalog:{}},{entries:{'/c/':{files:[]}}}).action,'reuse');
+ assert.equal(reusePlan(selected,[selected]).action,'build-independently');
 });

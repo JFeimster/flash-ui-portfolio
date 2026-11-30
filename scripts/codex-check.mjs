@@ -33,6 +33,9 @@ if(files.some(f=>/data-discovery|ideas/.test(f))) add('tests/data-discovery.test
 if(files.some(f=>/portfolio-nav|navigation/.test(f))) add('tests/portfolio-navigation.test.mjs');
 if(files.some(f=>/asset-route-resolution|catalog-core|asset-showcase|asset-groups/.test(f))) add('tests/catalog-v2.test.mjs','tests/eight-file-reconciliation.test.mjs');
 if(files.some(f=>/asset-graph|asset-relationships|asset-explorer/.test(f))) add('tests/asset-relationships.test.mjs','tests/asset-explorer.test.mjs');
+if(files.some(f=>/asset-intelligence-core|asset-explorer/.test(f))) add('tests/asset-intelligence.test.mjs');
+if(files.some(f=>/theme-gallery|site-generator\.js|workbench\.js/.test(f))) add('tests/theme-gallery.test.mjs','tests/copilot.test.mjs','tests/ideas-v2.test.mjs');
+if(files.some(f=>/creative-workflows\.test|theme-gallery|copilot-core|asset-intelligence-core/.test(f))) add('tests/creative-workflows.test.mjs');
 if(files.some(f=>/import-asset|batch-19c|imports\//.test(f))) add('tests/import-asset.test.mjs','tests/batch-25b-intake.test.mjs','tests/imports-source-library.test.mjs');
 if(files.some(f=>/release-risk|codex-check|codex-ship|critical-release/.test(f))) add('tests/fast-release-os.test.mjs');
 if(tests.length) run(process.execPath,['--test',...tests],'focused tests');

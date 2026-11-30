@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {classify} from '../scripts/release-risk.mjs';
+import {classifyRequiredChecks,requiredNamesFromPolicy,hasUnresolvedRequiredPolicy} from '../scripts/required-checks.mjs';
 
 test('low risk docs do not trigger GitHub Actions or browser installations',()=>{
  const r=classify(['README.md','docs/example.md']);
@@ -36,4 +37,22 @@ test('shared navigation and catalog renderer are critical release surfaces',()=>
   const r=classify([file]);assert.equal(r.level,'critical',file);assert.equal(r.requiresAction,true,file);
  }
  assert.equal(classify(['assets/js/portfolio-nav.mjs']).browserSuite,'portfolio');
+});
+
+test('no required checks is accepted only with positively verified empty repository policy',()=>{
+ assert.equal(classifyRequiredChecks({policy:{verified:true,required:[]},checks:[]}).state,'none-configured');
+ assert.equal(classifyRequiredChecks({policy:{verified:false,required:[]},checks:[]}).state,'unavailable');
+});
+test('required checks distinguish pending, failed, unavailable, and successful states',()=>{
+ const policy={verified:true,required:['lint','test']};
+ assert.equal(classifyRequiredChecks({policy,checks:[{name:'lint',state:'SUCCESS'}]}).state,'pending');
+ assert.equal(classifyRequiredChecks({policy,checks:[{name:'lint',state:'SUCCESS'},{name:'test',state:'FAILURE'}]}).state,'failed');
+ assert.equal(classifyRequiredChecks({policy,checks:null}).state,'unavailable');
+ assert.equal(classifyRequiredChecks({policy,checks:[],unavailable:true}).state,'unavailable');
+ assert.equal(classifyRequiredChecks({policy,checks:[{name:'lint',state:'SUCCESS'},{name:'test',state:'NEUTRAL'}]}).state,'completed');
+});
+test('effective rules and classic branch protection both contribute required contexts',()=>{
+ assert.deepEqual(requiredNamesFromPolicy({classic:{required_status_checks:{contexts:['ci'],checks:[{context:'api-check'}]}},rules:[{type:'required_status_checks',parameters:{required_status_checks:[{context:'gate'}]}}]}),['api-check','ci','gate']);
+ assert.equal(hasUnresolvedRequiredPolicy([{type:'workflows'}]),true);
+ assert.equal(hasUnresolvedRequiredPolicy([{type:'pull_request'}]),false);
 });

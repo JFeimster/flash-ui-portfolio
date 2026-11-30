@@ -18,7 +18,7 @@
     ['monetization','Monetization approach'],['conversion','Conversion goal'],['output','Output format']
   ];
   const toolTypes = /calculator|assessment|generator|quiz|directory|widget|tool|decision|funnel/i;
-  let idea, original, draft, recipes, blueprint;
+  let idea, original, draft, recipes, blueprint, selectedTheme=null;
   const draftKey = () => `flash-ui-workbench-draft:${id}`;
 
   async function copy(value) {
@@ -214,15 +214,18 @@
         }
         $('#overviewMode').hidden = false;
         $('#overviewMode').replaceChildren(node('h2', '', `${catalog.ideas.length} prompts ready`), list);
+        const themeId=params.get('theme');
+        if(themeId){const themeResponse=await fetch('/data/transferable-design-themes.json');if(!themeResponse.ok)throw new Error('Theme specifications unavailable');const theme=(await themeResponse.json()).themes?.find(item=>item.id===themeId);if(theme){const panel=node('section','mode-panel');panel.hidden=false;panel.append(node('h2','','Canonical theme direction · '+theme.name),node('p','',theme.concept));const area=node('textarea','');area.rows=12;area.value=['Design direction for your project — '+theme.name+' ('+theme.id+')',theme.concept,'Palette: '+Object.entries(theme.palette||{}).map(([key,value])=>key+' '+value).join(', ')+'.','Layout: '+(theme.layout?.principles||[]).join('; ')+'. Components: '+(theme.components||[]).join('; ')+'.','Preserve accessible hierarchy, readable contrast, keyboard-visible focus, reduced motion and clear essential controls.'].join('\n');area.setAttribute('aria-label','Editable copyable canonical theme direction');const actions=node('div','prompt-actions');const copyButton=node('button','','Copy theme direction');copyButton.type='button';copyButton.addEventListener('click',()=>copy(area.value));const copilot=node('a','','Continue with this theme in Creation Copilot');copilot.href='/copilot/?theme='+encodeURIComponent(theme.id);actions.append(copyButton,copilot);panel.append(area,actions,node('p','muted','Theme direction is inferred for a new project. Copy or edit it here; the original prompt library remains unchanged.'));$('#overviewMode').append(panel)}}
         return;
       }
-      const [catalogResponse, recipeResponse] = await Promise.all([
-        fetch('/data/ideas-discovery-index.json'), fetch('/data/prompt-recipes.public.json')]);
-      if (!catalogResponse.ok || !recipeResponse.ok) throw new Error('Workbench data unavailable');
+      const [catalogResponse, recipeResponse, themeResponse] = await Promise.all([
+        fetch('/data/ideas-discovery-index.json'), fetch('/data/prompt-recipes.public.json'), fetch('/data/transferable-design-themes.json')]);
+      if (!catalogResponse.ok || !recipeResponse.ok || !themeResponse.ok) throw new Error('Workbench data unavailable');
       const catalog = await catalogResponse.json();
       idea = catalog.ideas.find(item => item.id === id);
       if (!idea) throw new Error('Idea unavailable');
       recipes = (await recipeResponse.json()).recipes;
+      const themeData=await themeResponse.json();selectedTheme=(themeData.themes||[]).find(item=>item.id===params.get('theme'))||null;
       const promptResponse = await fetch(idea.prompt_url);
       if (!promptResponse.ok) throw new Error('Original prompt unavailable');
       const payload = await promptResponse.json();
@@ -235,6 +238,7 @@
       const stats = count(original);
       $('#promptStats').textContent = `${stats.words.toLocaleString()} words · ${stats.characters.toLocaleString()} characters`;
       renderOverview(); renderSections(); renderOriginal(); renderRemix(); renderRecipes();
+      if(selectedTheme){const banner=node('section','recipe');banner.append(node('strong','',`Canonical theme suggestion: ${selectedTheme.name} · ${selectedTheme.id}`),node('p','',`${selectedTheme.concept} This inferred direction does not change the original prompt.`));const apply=node('button','','Add theme direction to working draft');apply.type='button';apply.addEventListener('click',()=>{if(!confirm('Append this canonical theme direction to your editable draft? The original stays unchanged.'))return;const direction=`## Canonical design direction: ${selectedTheme.name} (${selectedTheme.id})\n${selectedTheme.concept}\nPalette: ${Object.entries(selectedTheme.palette||{}).map(([key,value])=>`${key} ${value}`).join(', ')}.\nLayout: ${(selectedTheme.layout?.principles||[]).join('; ')}. Components: ${(selectedTheme.components||[]).join('; ')}.\nPreserve accessible hierarchy, readable contrast, keyboard-visible focus, reduced motion and clear essential controls.`;$('#draftText').value+=`\n\n${direction}`;saveDraft();setMode('remix');status('Theme instructions appended to the editable prompt draft. Review before handoff.')});banner.append(apply);$('#remixMode').prepend(banner)}
       if (toolTypes.test(`${idea.asset_type} ${idea.archetype}`)) { $('[data-mode="tool"]').hidden = false; renderTool(); }
       for (const button of document.querySelectorAll('[data-mode]')) button.addEventListener('click', () => setMode(button.dataset.mode));
       $('#promptSearch').addEventListener('input', event => renderOriginal(event.target.value));

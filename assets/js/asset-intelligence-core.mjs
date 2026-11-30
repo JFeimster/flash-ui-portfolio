@@ -18,7 +18,25 @@ export function similarity(a,b) {
 export function recommendReuse(selected,rows,limit=5) {
   if(!selected)return [];
   return rows.filter(row=>row.id!==selected.id && row.path).map(row=>({row,...similarity(selected,row)}))
-    .filter(item=>item.score>0).sort((a,b)=>b.score-a.score||a.row.title.localeCompare(b.row.title)).slice(0,limit);
+    .filter(item=>item.score>0).sort((a,b)=>b.score-a.score||a.row.title.localeCompare(b.row.title)).slice(0,limit)
+    .map(item=>({...item,...reuseAction(selected,item.row)}));
+}
+
+export function reuseAction(selected,candidate,packages={}){
+ const routes=[candidate.path,...(candidate.variants||[]).map(item=>item.resolvedPath)].filter(Boolean);const packageRoutes=routes.filter(route=>packages.entries?.[route]);
+ if(packageRoutes.length)return{action:'reuse',actionReason:'A static package manifest is recorded for '+packageRoutes.join(', ')+'; inspect its source, dependencies, and rights before adapting.',evidence:'Recorded package manifest',packageRoutes};
+ if(candidate.catalog?.variantCount>1)return{action:'adapt-variant',actionReason:`This project family records ${candidate.catalog.variantCount} variants to compare before adaptation.`,evidence:'Recorded project-family variant count'};
+ if(selected?.id&&candidate.id===selected.id)return{action:'create-variant',actionReason:'The selected canonical family is the target; create a new variant only after confirming the intended difference.',evidence:'Canonical family ID'};
+ return{action:'remix',actionReason:'Shared catalog fields support a related adaptation; the recommendation is not proof of reusable source files.',evidence:'Recorded catalog overlap'};
+}
+
+export function reusePlan(selected,rows,packages={}){
+ const candidates=recommendReuse(selected,rows,5);
+ const options=candidates.map(item=>({action:item.action,reason:item.actionReason,evidence:item.evidence,assetId:item.row.id}));
+ if(selected?.catalog?.variantCount>0)options.push({action:'create-variant',reason:`Selected family ${selected.id} already records ${selected.catalog.variantCount} variants; define a distinct use case before adding another.`,evidence:'Recorded project-family variant count',assetId:selected.id});
+ options.push({action:'build-independently',reason:candidates.length?'A standalone build remains an option if source review shows the related records do not fit.':'No route-backed catalog record shares recorded themes, capabilities, audience, industry, category, or description terms.',evidence:'Current local catalog comparison'});
+ const preferred=options.find(item=>item.action!=='build-independently')||options[0];
+ return {action:preferred.action,candidates,options,reason:preferred.reason,evidence:preferred.evidence};
 }
 
 export function integrationAdvice(row,integrations=[]) {

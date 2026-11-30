@@ -46,15 +46,23 @@ export function recommendAssets(brief, catalog, graph, packages, limit=5) {
 }
 
 export function recommendIntegrations(brief, integrations) {
-  const text=[brief.idea,brief.problem,brief.features].join(' ').toLowerCase();
-  const candidates=[];
-  const rows=Array.isArray(integrations)?integrations:(integrations?.integrations || integrations?.entries || []);
+  const text=[brief.idea,brief.problem,brief.features,brief.productType].join(' ').toLowerCase();
+  const candidates=[],rows=Array.isArray(integrations)?integrations:(integrations?.integrations||integrations?.entries||[]);
+  const rules=[
+    {pattern:/dashboard|portal|account|document vault/,ids:['clerk','supabase'],reason:'The brief describes accounts, a dashboard, or retained records; identity and persistence are optional planning needs.'},
+    {pattern:/directory|marketplace|catalog|search|filter/,ids:['algolia'],reason:'The brief describes searchable listings; a search service is optional if local filtering no longer fits.'},
+    {pattern:/\bai\b|agent|model|scanner/,ids:['openai-api'],reason:'The brief mentions model-oriented behavior; the current offline/rule-based flow remains available.'},
+    {pattern:/form|lead|contact|newsletter/,ids:['resend'],reason:'The brief mentions messaging or lead capture; delivery requires separate setup and consent.'},
+    {pattern:/payment|checkout|billing|subscription/,ids:['stripe'],reason:'The brief mentions a payment flow; provider setup and authorization are unverified.'}
+  ];
+  for(const rule of rules)if(rule.pattern.test(text))for(const id of rule.ids){const entry=rows.find(item=>item.id===id);if(entry&&!candidates.some(item=>item.id===id))candidates.push({id,name:entry.name||entry.label||id,reason:rule.reason,status:'planning suggestion; setup and authorization required'});}
   for(const entry of rows) {
     const label=entry.name || entry.label || entry.id;
     const tokens=words([label,entry.description,entry.category].join(' '));
     const matches=[...tokens].filter(word=>word.length>3 && words(text).has(word));
-    if(matches.length)candidates.push({id:entry.id||label,name:label,reason:`Shared terms: ${matches.slice(0,3).join(', ')}`,status:'candidate; setup unverified'});
+    if(matches.length&&!candidates.some(item=>item.id===(entry.id||label)))candidates.push({id:entry.id||label,name:label,reason:`Shared terms: ${matches.slice(0,3).join(', ')}`,status:'candidate; setup unverified'});
   }
+  if(!candidates.length&&/calculator|estimator|simulator/.test(text))return [{id:'local-demo',name:'Keep the calculation local',reason:'A deterministic calculator can work without a provider connection; add persistence or payment only when a defined requirement calls for it.',status:'no external integration required for the current scope'}];
   return candidates.slice(0,5);
 }
 
@@ -75,15 +83,33 @@ export function composePrompt({brief={},suggestions={}}={}) {
   return lines.join('\n');
 }
 
-export function optimizePrompt(prompt,{brief={}}={}) {
+export function optimizePrompt(prompt,{brief={},theme=null,replaceStyle=false}={}) {
   const source=clean(prompt);
   if(!source)return composePrompt({brief});
+  let revised=source;
+  if(theme&&replaceStyle){const instruction=`Visual style: ${theme.name} (${theme.id}) — ${theme.concept} Palette: ${Object.entries(theme.palette||{}).map(([key,value])=>`${key} ${value}`).join(', ')}. Layout: ${(theme.layout?.principles||[]).join('; ')}. Preserve accessible hierarchy and clear controls.`;const styleLine=/^(?:visual style|design direction|theme)\s*:.*$/gim;if(styleLine.test(revised))revised=revised.replace(styleLine,instruction);else revised+=`\n\n${instruction}`;}
   const extras=[];
-  if(!/accessib|keyboard/i.test(source))extras.push('Check semantic controls, labels, keyboard use, and focus visibility.');
-  if(!/responsive|mobile/i.test(source))extras.push('Check narrow mobile and desktop layouts.');
-  if(!/error|empty state/i.test(source))extras.push('Include validation, empty, and error states where relevant.');
-  if(!/verif|test/i.test(source))extras.push('Report actual tests and unresolved limitations.');
-  return extras.length ? `${source}\n\n## Suggested quality checks\n${extras.map(x=>'- '+x).join('\n')}` : source;
+  if(!/accessib|keyboard/i.test(revised))extras.push('Check semantic controls, labels, keyboard use, and focus visibility.');
+  if(!/responsive|mobile/i.test(revised))extras.push('Check narrow mobile and desktop layouts.');
+  if(!/error|empty state/i.test(revised))extras.push('Include validation, empty, and error states where relevant.');
+  if(!/verif|test/i.test(revised))extras.push('Report actual tests and unresolved limitations.');
+  if(!/do not fabricate|do not invent|supported by supplied source/i.test(revised))extras.push('Keep claims supported by supplied source material; label fictional demo records and do not invent ratings, testimonials, eligibility, partnerships, or results.');
+  return extras.length ? `${revised}\n\n## Suggested quality checks\n${extras.map(x=>'- '+x).join('\n')}` : revised;
+}
+
+export function alternativeDesignDirections(themes,selectedId,brief={}){
+ const selected=themes.find(theme=>theme.id===selectedId);const words=new Set([brief.idea,brief.audience,brief.problem,brief.features].join(' ').toLowerCase().match(/[a-z0-9]{3,}/g)||[]);
+ return themes.filter(theme=>theme.id!==selectedId).map(theme=>{const shared=[...(theme.keywords||[]),...(theme.bestFor||[])].flatMap(value=>String(value).toLowerCase().match(/[a-z0-9]{3,}/g)||[]).filter(word=>words.has(word));return{theme,reason:shared.length?`Brief overlap: ${[...new Set(shared)].slice(0,4).join(', ')}`:selected?`Alternative to ${selected.name}: ${theme.concept}`:`Canonical direction: ${theme.concept}`,evidence:'Rule-based comparison of canonical theme text; inferred, not a verified association'};}).sort((a,b)=>Number(b.reason.startsWith('Brief overlap'))-Number(a.reason.startsWith('Brief overlap'))||a.theme.name.localeCompare(b.theme.name)).slice(0,4);
+}
+
+export function expandRequirements(prompt,{brief={}}={}){
+ const source=clean(prompt);const requirements=[['Audience',brief.audience],['Problem',brief.problem],['Primary user action',brief.cta],['Core features',brief.features],['Integration boundaries',brief.integrations||'Local demo only; no connected services are configured']].filter(([,value])=>clean(value));
+ return `${source||composePrompt({brief})}\n\n## Expanded requirements to review\n${requirements.map(([label,value])=>`- ${label}: ${value}`).join('\n')||'- Clarify audience, core task, success state, and out-of-scope behavior before build.'}\n- Add empty, validation, loading, success, and error states where the flow needs them.\n- Keep external actions disabled until the provider, authorization, and setup are verified.`;
+}
+
+export function simplifyToMvp(prompt,{brief={}}={}){
+ const source=clean(prompt)||composePrompt({brief});
+ return `${source}\n\n## MVP scope proposal — review before applying\n- Deliver one primary user journey and one clearly labeled local/demo data path.\n- Keep only the smallest feature set needed for the primary action; defer secondary dashboards, automation, accounts, billing, and live integrations unless essential and verified.\n- Use accessible responsive pages, clear validation, and honest empty/error states.\n- List deferred work explicitly; do not claim production integrations or outcomes.`;
 }
 
 export function exportBrief(brief,prompt,history=[]) { return {schemaVersion:'flash-ui-copilot-brief/v1',source:'offline-rule-based',brief:{...brief},prompt:clean(prompt),history:history.map(({id,at,label,prompt})=>({id,at,label,prompt}))}; }
