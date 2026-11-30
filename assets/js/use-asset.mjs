@@ -76,7 +76,7 @@ async function init() {
       const files = await Promise.all(entry.files.map(async file => {
         const response = await fetch(file.source);
         if (!response.ok) throw new Error(`Could not fetch ${file.name}.`);
-        return { name: file.name, bytes: new Uint8Array(await response.arrayBuffer()) };
+        return { name: file.name, source: file.source, bytes: new Uint8Array(await response.arrayBuffer()) };
       }));
       if (!distribution) throw new Error('Complete the required affiliate disclosure before exporting.');
       const manifest = await staticSourceManifest(entry,files);
