@@ -33,6 +33,7 @@ export function normalizeWorkspaceState(value = {}) {
     version: 1,
     distributions: list(value.distributions).filter(x => x && typeof x.id === "string" && x.config).slice(0, 100).map(x => ({id:x.id,name:String(x.name || "Distribution").slice(0,80),config:x.config})),
     favorites: [...new Set(list(value.favorites).filter(x => typeof x === 'string'))],
+    recentProducts: [...new Set(list(value.recentProducts).filter(x => typeof x === 'string'))].slice(0, 12),
     collections: list(value.collections).filter(x => x && typeof x.id === 'string' && typeof x.name === 'string').map(x => ({
       id: x.id, name: x.name.slice(0, 80), assetIds: [...new Set(list(x.assetIds).filter(id => typeof id === 'string'))]
     })),
