@@ -24,6 +24,7 @@ for(const f of files.filter(f=>/\.(?:mjs|js)$/.test(f)&&!f.startsWith('sites/')&
 const tests=[];
 const add=(...items)=>{for(const t of items)if(fs.existsSync(t)&&!tests.includes(t))tests.push(t)};
 if(files.some(f=>/distribution|lead-capture|embed\/calculator/.test(f))) add('tests/distribution.test.mjs');
+if(files.some(f=>/^(api\/|assets\/js\/copilot|tests\/copilot)/.test(f))) add('tests/copilot-api.test.mjs','tests/copilot.test.mjs','tests/copilot-provider.test.mjs');
 if(files.some(f=>/component-vault|product-factory|use-asset/.test(f))) add('tests/product-factory.test.mjs','tests/asset-product-pipeline.test.mjs');
 if(files.some(f=>/collections|business-calculator|extra-financial|tools\//.test(f))) add('tests/collections-and-calculators.test.mjs','tests/product-tools.test.mjs');
 if(files.some(f=>/capabilit|mcp-agent|funding-agency/.test(f))) add('tests/capability-factory.test.mjs','tests/capability-factory-ux.test.mjs','tests/capability-ideas.test.mjs');
@@ -32,5 +33,6 @@ if(files.some(f=>/data-discovery|ideas/.test(f))) add('tests/data-discovery.test
 if(files.some(f=>/portfolio-nav|navigation/.test(f))) add('tests/portfolio-navigation.test.mjs');
 if(files.some(f=>/asset-route-resolution|catalog-core|asset-showcase|asset-groups/.test(f))) add('tests/catalog-v2.test.mjs','tests/eight-file-reconciliation.test.mjs');
 if(files.some(f=>/asset-graph|asset-relationships|asset-explorer/.test(f))) add('tests/asset-relationships.test.mjs','tests/asset-explorer.test.mjs');
+if(files.some(f=>/release-risk|codex-check|codex-ship|critical-release/.test(f))) add('tests/fast-release-os.test.mjs');
 if(tests.length) run(process.execPath,['--test',...tests],'focused tests');
 console.log(JSON.stringify({status:'passed',risk:risk.level,requiresAction:risk.requiresAction,browserSuite:risk.browserSuite,files:files.length,tests},null,2));
