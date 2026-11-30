@@ -21,6 +21,7 @@ try{
  await page.locator('#distributionChannel').selectOption('affiliate-tool');
  assert.match(await page.locator('#distributionText').textContent(),/approved referral\/affiliate disclosure/);
  await page.getByRole('button',{name:'Download project ZIP'}).click();
+ await page.waitForFunction(() => document.querySelector('#assetStatus')?.textContent?.includes('Complete the required affiliate disclosure'));
  assert.match(await page.locator('#assetStatus').textContent(),/Complete the required affiliate disclosure/);
  await page.locator('#briefDisclosure').fill('Affiliate compensation may apply under approved partner terms.');
  const downloadPromise=page.waitForEvent('download');
