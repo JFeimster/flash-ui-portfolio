@@ -30,6 +30,23 @@ for(const spec of specs)for(const relative of spec.files){
   const sourceUrl=`/${sourcePath.split('/').map(encodeURIComponent).join('/')}`;
   records.push({id:`${spec.group}:${relative.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()}`,name:base.replace(/[-_]+/g,' ').replace(/\b\w/g,m=>m.toUpperCase()),type:category(base),sourceProject:showcase[spec.group]?.title||spec.group,sourceProjectId:spec.group,sourcePath,sourceUrl,framework:framework(relative),dependencies:deps,themeCompatibility:'Unverified; inspect source and project theme before combining.',sourceHash:hash,license:'No separate license record found; review source project terms before redistribution.',readiness:deps.length?'requires-dependencies':'source-reference-only',statusReason:deps.length?'Source exists and is hash verified; imports/assets require project context.':'Source exists and is hash verified; standalone behavior has not been tested.',previewReference:spec.preview});
 }
+const calculatorPackageFiles=[
+ ['business-calculator-config.mjs','/assets/js/business-calculator-config.mjs'],
+ ['business-calculators-core.mjs','/assets/js/business-calculators-core.mjs'],
+ ['extra-financial-calculators-core.mjs','/assets/js/extra-financial-calculators-core.mjs'],
+ ['lead-capture-core.mjs','/assets/js/lead-capture-core.mjs'],
+ ['distribution-widget.mjs','/assets/js/distribution-widget.mjs'],
+ ['distribution-widget.css','/assets/css/distribution-widget.css']
+].map(([name,source])=>({name,source}));
+for(const [widget,name,purpose] of [
+ ['loan','Business Loan True Cost widget','Compare payment, fees and estimated financing cost.'],
+ ['runway','Cash Runway Calculator widget','Model cash burn and operating runway.'],
+ ['workingCapital','Working Capital Gap widget','Estimate a short-term cash gap and buffer.']
+]){
+ const sourcePath='assets/js/distribution-widget.mjs',absolute=path.join(root,...sourcePath.split('/'));
+ const content=fs.readFileSync(absolute,'utf8').replace(/\r\n?/g,'\n');
+ records.push({id:`flash-ui-portfolio:${widget}-calculator-widget`,name,type:'Embeddable calculator utility',sourceProject:'Flash UI Portfolio calculator widgets',sourceProjectId:'flash-ui-portfolio',sourcePath,sourceUrl:'/assets/js/distribution-widget.mjs',framework:'Static HTML + ES modules',dependencies:['Modern browser with ES modules'],themeCompatibility:'Voltage Brutalism controls are configurable through the documented widget configuration.',sourceHash:crypto.createHash('sha256').update(Buffer.from(content,'utf8')).digest('hex'),license:'Portfolio-authored local modules; owner-directed reuse inside Flash UI Portfolio packages.',readiness:'verified-reusable',statusReason:'Source hash, local module dependencies and standalone runtime were verified with the calculator widget package test.',previewReference:'/embed/calculator/?config='+encodeURIComponent(JSON.stringify({widget,title:name,disclosure:'Illustrative estimate only.'})),designStyle:'Voltage Brutalism',independentlyRunnable:true,exportEligible:true,widget,packageFiles:calculatorPackageFiles,standaloneEntry:'calculator-widget',purpose,limitations:['Use illustrative calculator results only; this package does not include a connected CRM, attribution service or external lead delivery.','Use the included disclosure and configure any external destination before distribution.']});
+}
 records.sort((a,b)=>a.type.localeCompare(b.type)||a.sourceProject.localeCompare(b.sourceProject)||a.name.localeCompare(b.name));
 const output={schemaVersion:'flash-ui-component-vault/v1',generatedAt:'build-time',method:'Deterministic source-path selection, file existence and SHA-256 verification; no screenshot-only records.',records};
 fs.writeFileSync(path.join(root,'data/component-vault.json'),JSON.stringify(output,null,2)+'\n');

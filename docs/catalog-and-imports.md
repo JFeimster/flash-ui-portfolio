@@ -67,3 +67,7 @@ Collection counts are cached in `data/collections-registry.json` but derived fro
 ## Source provenance and historical notes
 
 This guide preserves the original Catalog v2 migration design for reference, while the current operational sources are the route resolver, additive showcase metadata, existing importer, existing ZIP/package builder and test suite. Do not create competing catalog or package systems.
+
+### Product readiness boundary
+
+`data/component-vault.json` may include portfolio-authored verified-reusable records alongside imported source references. Only records marked `verified-reusable` and `exportEligible: true` can be exported as component packages. Imported records with unknown redistribution rights stay reference-only even when their source hash is valid. Distribution capture configurations use browser-local test storage unless an approved, server-side destination contract is separately verified.
