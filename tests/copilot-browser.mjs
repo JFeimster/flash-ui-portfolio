@@ -15,6 +15,7 @@ try{
  assert.ok(preview.includes('Offline Beta Acceptance'),'offline composition creates a useful preview');
  assert.equal(await page.locator('#prompt').inputValue(),'Preserve this authored prompt until I apply a preview.','preview leaves the editor unchanged');
  assert.equal(await page.locator('#applyPreview').isDisabled(),false,'preview can be explicitly applied');
+ page.once('dialog',async dialog=>{assert.match(dialog.message(),/Replace your current prompt/);await dialog.accept()});
  await page.locator('#applyPreview').click();
  assert.equal(await page.locator('#prompt').inputValue(),preview,'apply transfers the reviewed preview to the editor');
  assert.equal(await page.locator('#applyPreview').isDisabled(),true,'applied preview is cleared');
