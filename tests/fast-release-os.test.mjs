@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {classify} from '../scripts/release-risk.mjs';
 import {classifyRequiredChecks,requiredNamesFromPolicy,hasUnresolvedRequiredPolicy} from '../scripts/required-checks.mjs';
 
@@ -82,4 +84,24 @@ test('GitHub Actions produces post-push and PR evidence without browser installs
  assert.match(workflow,/scripts\/codex-check.mjs/);
  assert.match(workflow,/actions\/upload-artifact@v4/);
  assert.doesNotMatch(workflow,/playwright install|install.*chromium/i);
+});
+
+
+test('ship handoff preserves fail-closed beta routing and leaves merge to reviewers',()=>{
+ const script=fs.readFileSync(new URL('../scripts/codex-ship.ps1',import.meta.url),'utf8');
+ assert.match(script,/merge-base --is-ancestor origin\/main HEAD/);
+ assert.match(script,/Pre-staged changes detected/);
+ assert.match(script,/data\/site-registry\.json','data\/transferable-design-themes\.json/);
+ assert.match(script,/\$highRisk = \$risk\.level -in @\('high','critical'\)/);
+ assert.match(script,/Merge: owner\/ChatGPT/);
+ assert.doesNotMatch(script,/gh pr merge|gh run watch|gh pr checks|git reset|git push[^\r\n]*--force/);
+});
+
+const pwshProbe=spawnSync('pwsh',['-NoProfile','-NonInteractive','-Command','$PSVersionTable.PSVersion.Major'],{encoding:'utf8'});
+test('PowerShell release helpers preserve arguments and fail closed without mutating a repository',{skip:pwshProbe.error?.code==='ENOENT'?'PowerShell is not installed in this runtime':false},()=>{
+ const fixture=fileURLToPath(new URL('./fast-release-post-merge.ps1',import.meta.url));
+ const shipPath=fileURLToPath(new URL('../scripts/codex-ship.ps1',import.meta.url));
+ const result=spawnSync('pwsh',['-NoProfile','-NonInteractive','-File',fixture,'-ShipPath',shipPath],{encoding:'utf8'});
+ assert.equal(result.status,0,(result.stdout||'')+'\n'+(result.stderr||''));
+ assert.match(result.stdout,/BETA RELEASE HELPER REGRESSION PASSED/);
 });

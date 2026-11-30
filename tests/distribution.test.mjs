@@ -6,6 +6,7 @@ import {WIDGETS,normalizeDistribution,destinationUrl,attributionUrl,embedCode,wi
 import {config} from '../assets/js/business-calculator-config.mjs';
 import {readWorkspaceState,writeWorkspaceState} from '../assets/js/portfolio-workspace-core.mjs';
 import {createZip,validateStoredZip} from '../assets/js/zip-store.mjs';
+import {preparePresetExports} from '../scripts/export-distribution-presets.mjs';
 import {createLeadEvent,readLocalLeadEvents,submitLocalLeadEvent} from '../assets/js/lead-capture-core.mjs';
 const origin='https://flash-ui-portfolio.vercel.app';
 const c={widget:'loan',title:'Partner calculator',brand:'Test brand',cta:'https://example.com/start?keep=1#next',ctaLabel:'Review options',disclosure:'Illustrative estimate. Partner compensation may apply.',partner:'assigned-test-partner',source:'partner site',campaignName:'Launch / trial',leadDestination:'https://example.com/form',asset:WIDGETS.loan.route};
@@ -57,4 +58,40 @@ test('browser-local lead capture validates consent, stores no network result and
  const accepted=submitLocalLeadEvent(event,storage);assert.equal(accepted.status,'local-demo-recorded-not-delivered');assert.equal(readLocalLeadEvents(storage).length,1);
  const duplicate=submitLocalLeadEvent(event,storage);assert.equal(duplicate.status,'local-demo-duplicate');assert.equal(readLocalLeadEvents(storage).length,1);
  assert.throws(()=>submitLocalLeadEvent({...event,destinationIntegrationId:'unconfigured'},storage),/no verified delivery adapter/);
+});
+
+
+test('Batch 54 product presets are real editable campaign configurations with no external destination',async()=>{
+ const directory=new URL('../data/distribution-presets/batch-54/',import.meta.url);
+ const names=(await fs.readdir(directory)).filter(x=>x.endsWith('.json')).sort();
+ assert.equal(names.length,8);
+ const page=await fs.readFile(new URL('../build/distribute/index.html',import.meta.url),'utf8');
+ for(const name of names){
+  const raw=JSON.parse(await fs.readFile(new URL(name,directory),'utf8'));
+  assert.equal(raw.version,1);const c=normalizeDistribution(raw);
+  assert.ok(c.title&&c.disclosure&&c.brief);
+  assert.equal(c.captureMode,'not-connected');
+  for(const key of ['cta','leadDestination','logo','partner','affiliate'])assert.equal(c[key],'',name+': '+key);
+  assert.ok(page.includes('data-product-preset="'+name.slice(0,-5)+'"'),name);
+  if(c.widget)assert.equal(c.asset,WIDGETS[c.widget].route,name);
+  else{
+   assert.match(c.asset,/^\/sites\/commission-estimator\/variant-[13]\/$/);
+   assert.match(c.disclosure,/Illustrative/);
+   await assert.rejects(()=>distributionPackage(c,'standalone-tool',{origin,loadText}),/reference-only/);
+  }
+ }
+ const module=await fs.readFile(new URL('../assets/js/distribution-workspace.mjs',import.meta.url),'utf8');
+ assert.match(module,/restore\(preset\);activeId=''/);
+});
+test('Batch 54 local export adapter reuses verified ZIP generation for six widgets and retains two non-runnable references',async()=>{
+ const files=await preparePresetExports();
+ assert.equal(files.filter(f=>f.name.endsWith('.campaign.json')).length,8);
+ assert.equal(files.filter(f=>f.name.endsWith('-website-embed.zip')).length,6);
+ assert.equal(files.filter(f=>f.name.endsWith('-standalone-tool.zip')).length,6);
+ assert.equal(files.filter(f=>f.name.endsWith('.reference.md')).length,2);
+ assert.equal(new Set(files.map(f=>f.name)).size,files.length);
+ for(const f of files.filter(f=>f.name.endsWith('.zip'))){
+  assert.ok(!f.name.startsWith('broker-earnings'));
+  assert.equal(f.bytes.readUInt32LE(0),0x04034b50);
+ }
 });
