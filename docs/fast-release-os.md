@@ -47,7 +47,7 @@ Broad specialist workflows remain available through `workflow_dispatch` for debu
 pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "Sequence X: concise release title"
 ```
 
-If focused validation fails, Codex fixes the underlying error and reruns. If GitHub blocks a merge because a repository-required check is absent, the script dispatches Critical Release Gate once and retries.
+If focused validation fails, Codex fixes the underlying error and reruns. The ship script waits for required PR checks; if they fail or are missing, it stops without bypassing branch protection. Critical Release Gate runs once for critical changes after the workflow is available on default `main`. Diagnose failures before any further remote action.
 
 ## Production
 
