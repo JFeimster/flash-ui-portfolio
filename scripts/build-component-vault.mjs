@@ -24,7 +24,9 @@ for(const spec of specs)for(const relative of spec.files){
   const imports=[...content.matchAll(/(?:\bfrom\s*|\brequire\s*\()\s*["']([^"']+)["']/g)].map(m=>m[1]);
   const cssRefs=[...content.matchAll(/(?:url\(\s*["']?|@import\s+["'])([^"')]+)["']?\s*\)?/g)].map(m=>m[1]).filter(x=>! /^(?:data:|https?:|\/\/|#)/i.test(x));
   const deps=[...new Set([...imports,...cssRefs])];
-  const hash=crypto.createHash('sha256').update(bytes).digest('hex');
+  // Git autocrlf can present the same committed text as CRLF on Windows and LF on Linux.
+  const normalizedBytes=Buffer.from(content.replace(/\r\n?/g,'\n'),'utf8');
+  const hash=crypto.createHash('sha256').update(normalizedBytes).digest('hex');
   const sourceUrl=`/${sourcePath.split('/').map(encodeURIComponent).join('/')}`;
   records.push({id:`${spec.group}:${relative.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()}`,name:base.replace(/[-_]+/g,' ').replace(/\b\w/g,m=>m.toUpperCase()),type:category(base),sourceProject:showcase[spec.group]?.title||spec.group,sourceProjectId:spec.group,sourcePath,sourceUrl,framework:framework(relative),dependencies:deps,themeCompatibility:'Unverified; inspect source and project theme before combining.',sourceHash:hash,license:'No separate license record found; review source project terms before redistribution.',readiness:deps.length?'requires-dependencies':'source-reference-only',statusReason:deps.length?'Source exists and is hash verified; imports/assets require project context.':'Source exists and is hash verified; standalone behavior has not been tested.',previewReference:spec.preview});
 }

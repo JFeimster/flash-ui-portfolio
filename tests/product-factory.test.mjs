@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import {createZip} from '../assets/js/zip-store.mjs';
-import {addBuildQueueItem,BUILD_QUEUE_KEY,BUILD_STATUSES,createBuildConfiguration,generateImplementationPrompt,loadBuildQueue,normalizeBuildQueue,packageEligibility,recommendIntegrations,safeArchivePath,saveBuildQueue,validatePackageFiles} from '../assets/js/product-factory-core.mjs';
+import {addBuildQueueItem,BUILD_QUEUE_KEY,BUILD_STATUSES,componentBytes,createBuildConfiguration,generateImplementationPrompt,loadBuildQueue,normalizeBuildQueue,packageEligibility,recommendIntegrations,safeArchivePath,saveBuildQueue,validatePackageFiles} from '../assets/js/product-factory-core.mjs';
 
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const vault=JSON.parse(read('data/component-vault.json'));
@@ -11,7 +11,7 @@ const vault=JSON.parse(read('data/component-vault.json'));
 test('component vault contains source-backed records with current verified hashes',()=>{
  assert.ok(vault.records.length>=8);
  assert.ok(vault.records.every(item=>item.sourcePath.startsWith('sites/')&&item.sourceUrl.startsWith('/sites/')&&item.sourceHash.length===64));
- for(const item of vault.records){const bytes=fs.readFileSync(new URL('../'+item.sourcePath,import.meta.url));assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),item.sourceHash);assert.match(item.license,/review source project terms/);assert.notEqual(item.readiness,'verified-standalone')}
+ for(const item of vault.records){const bytes=fs.readFileSync(new URL('../'+item.sourcePath,import.meta.url)),normalized=Buffer.from(bytes.toString('utf8').replace(/\r\n?/g,'\n'),'utf8');assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'),item.sourceHash);assert.match(item.license,/review source project terms/);assert.notEqual(item.readiness,'verified-standalone')}
 });
 
 test('offline integration recommendations match actual requested requirements',()=>{
@@ -49,6 +49,11 @@ test('package eligibility is constrained by verified inputs and ZIP paths are sa
  assert.throws(()=>validatePackageFiles([{name:'sites/index.html',source:'/private/file',bytes:'x'}]),/Unapproved/);
  assert.throws(()=>validatePackageFiles([{name:'src/config.js',bytes:'const api_key = "live-secret-value-123";'}]),/Credential-like/);
  assert.equal(validatePackageFiles([{name:'src/config.js',bytes:'const apiKey = process.env.API_KEY;'}]),true);
+});
+
+test('component hashes and exported text remain stable across Windows and Linux line endings',async()=>{
+ const canonical=Buffer.from('first\nsecond\n','utf8'),hash=crypto.createHash('sha256').update(canonical).digest('hex'),record={name:'Cross platform fixture',sourcePath:'sites/fixture.txt',sourceUrl:'/sites/fixture.txt',sourceHash:hash};
+ const bytes=await componentBytes(record,async()=>new Response(Buffer.from('first\r\nsecond\r\n','utf8'),{status:200}));assert.equal(Buffer.from(bytes).toString('utf8'),'first\nsecond\n');
 });
 
 test('existing ZIP store produces checked package file entries without a competing exporter',async()=>{
