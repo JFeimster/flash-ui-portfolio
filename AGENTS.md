@@ -53,7 +53,7 @@ pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "<concise PR title>"
 
 The ship script runs risk/focused checks, commits, pushes, opens a PR, runs the one critical gate only when needed, squash-merges, updates local `main`, and stops. It does not inspect production pages or wait on Vercel.
 
-If GitHub refuses the merge because a repository-required check is missing, dispatch the Critical Release Gate once and retry. If the second merge attempt fails, report the actual repository blocker instead of inventing a workaround.
+Wait for required checks. If GitHub refuses the merge because a required check failed or is unavailable, inspect the exact blocker and stop rather than bypass branch protection or retry remote mutations blindly.
 
 ## Production handoff
 
