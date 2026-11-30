@@ -1,4 +1,4 @@
-import {WIDGETS,KIT_TYPES,normalizeDistribution,attributionUrl,hostedWidget,embedCode,commercializationBrief,distributionPackage,destinationUrl} from './asset-distribution-core.mjs';
+import {WIDGETS,KIT_TYPES,normalizeDistribution,attributionUrl,hostedWidget,embedCode,commercializationBrief,distributionPackage,destinationUrl,distributionPrefillFromParams} from './asset-distribution-core.mjs';
 import {readWorkspaceState,writeWorkspaceState} from './portfolio-workspace-core.mjs';
 import {loadBuildQueue,saveBuildQueue,createBuildConfiguration} from './product-factory-core.mjs';
 import {createZip,validateStoredZip} from './zip-store.mjs';
@@ -55,7 +55,7 @@ async function init(){
  for(const c of state.collections)$('collection').add(new Option(c.name,c.id));
  populate();savedOptions();
  const params=new URLSearchParams(location.search),requested=products.find(x=>params.get('build')?x.buildId===params.get('build'):x.route===params.get('asset')||x.widget===params.get('widget'));
- if(requested){$('product').value=requested.id;selectProduct();}
+ if(requested){$('product').value=requested.id;selectProduct();const handoff=distributionPrefillFromParams(params);if(Object.keys(handoff).length){config=normalizeDistribution({...config,...handoff});fill(config);render();}}
  if(params.get('context')==='tool-factory'){const raw=sessionStorage.getItem('flash-ui-distribution-handoff');if(raw){const s=JSON.parse(raw);products.push({id:'tool-factory-handoff',title:s.title||'Tool Factory specification',description:s.description||s.purpose||'Generated tool specification; export runnable source from Tool Factory.',route:'/factory/'});populate();$('product').value='tool-factory-handoff';selectProduct();}}
  $('product').addEventListener('change',action(()=>{activeId='';selectProduct()}));$('productSearch').addEventListener('input',action(populate));$('collection').addEventListener('change',action(populate));form.addEventListener('submit',action(render));
  $('regenerate').onclick=action(()=>{$('brief').value=commercializationBrief(collect(),current);status('Regenerated deterministic brief.');});
