@@ -20,13 +20,13 @@ node scripts/migrate-catalog.mjs --apply
 node --test tests/catalog-v2.test.mjs
 ```
 
-The small cohort uses existing showcase evidence and exact source manifest IDs. Review `data/catalog-migration-review.json`. Existing classifications take precedence. Commission Estimator is absent from this worktree's base revision; its separately imported, uncommitted files remain in the original checkout. No prototype files were copied or rewritten.
+The small cohort uses existing showcase evidence and exact source manifest IDs. Review `data/catalog-migration-review.json`. Existing classifications take precedence. **Historical base revision note (superseded):** Commission Estimator was absent when this guide was first drafted. As of 2026-11-30, the repository contains `sites/commission-estimator/` with a hub and four source-backed variants. The route-resolution file confirms `/sites/commission-estimator/` and `/sites/commission-estimator/variant-1/` through `/variant-4/` as resolved paths. Do not rerun the old import as if these assets were missing.
 
 ## Architecture audit
 
 `docs/catalog-v2-baseline.json` records revision, SHA-256 checksums, group IDs, all resolved/unresolved route identities, relevant tests and filename consumers before changes. `/sites/` and `/` load `app.js`, which dynamically loads the shared core and existing Voltage renderer. `grouped-directory.js` has no active HTML loader and is left untouched. `grouping-enhancements.js` belongs to the older asset-actions path; it is not the current directory renderer. Asset explorer, variant hub, graph/package builders and reuse pipeline retain their separate existing contracts. The canonical navigation CSS and homepage stacking hotfix remain untouched.
 
-Baseline: 109 Node tests, 108 passed; the existing `batch-20-reuse` test expects `complete static site` while the implementation returns `static site`. This unrelated failure is retained. Browser smoke covers existing navigation, search, grouping, filters, pagination, quick preview and mobile width.
+**Historical audit baseline only (not the current CI result):** The original Catalog v2 audit recorded 109 Node tests with 108 passing and an outdated `batch-20-reuse` status-label mismatch. Current verification is determined by the live GitHub Actions workflows and source-backed smoke scripts. Do not carry a historical failure into a current release status without rerunning its test. Browser acceptance covers navigation, catalog search, group/variant links and mobile layouts.
 
 ## Validation matrix
 
@@ -43,10 +43,31 @@ node scripts/import-asset.mjs --manifest="C:\Exports\external-project.json" --mo
 
 The importer defaults to dry-run. ZIPs are checked for signature, unsafe paths, symlinks, collisions and expansion limits, then extracted to an isolated temporary directory. Static and grouped imports write an additive approved-import record and regenerate route resolution. Existing and external modes add only showcase catalog metadata; external records require an HTTPS production URL. Reports can be saved with `--report=docs/my-import-report.json`. Apply rejects unresolved warnings. Do not run package scripts from imported source.
 
-Commission Estimator's four variant folders and manifests are present only as uncommitted files in the original checkout at this revision. That separate import must land before registration in this branch. Once landed, run from the target checkout:
+## Existing Commission Estimator — verified in main (2026-11-30)
+
+The repository already contains the hub, four variants and shared calculator engine. Public routes in `data/asset-route-resolution.json` are `/sites/commission-estimator/` and `/sites/commission-estimator/variant-1/` through `variant-4/`. Keep these original routes and source files. If publishing changes, run the route smoke and relevant calculator tests; do **not** import it a second time.
+
+The earlier `brokers-manifesto` theme alias was an unresolved suggestion when first drafted. Do not silently insert it into `transferable-design-themes.json`; use source-verified canonical IDs or preserve an unresolved mapping in additive metadata.
+
+## Current maintenance and import workflow
 
 ```powershell
-node scripts/import-asset.mjs --source=".\sites\commission-estimator" --mode=existing --dry-run --report=docs/commission-estimator-import.json
+node scripts/automated-asset-maintenance.mjs --check
+node scripts/generate-maintenance-queue.mjs --check
+node scripts/sync-collections-registry.mjs --check
+node scripts/import-asset.mjs --source="C:\Exports\new-site.zip" --slug=review-new-site --dry-run
 ```
 
-Review the report and explicit theme IDs first. `brokers-manifesto` in the imported manifest is not in the canonical theme master, so it must remain an unresolved suggestion. The catalog must retain one group, four verified routes, and variant 1 as the selected design after the separate import is integrated.
+The normal maintenance command is read-only and requires no local Downloads files. Old Batch 42 recovery is a separately gated `--apply` operation with an explicit batch branch and three pinned source manifest inputs, not a general maintenance command.
+
+For catalog navigation, the immutable historic route records live in `data/asset-route-resolution.json`; the five malformed BizCredit/BizFin HTTPS references use `data/asset-route-overrides.json` in the catalog renderer. `additiveNavigationOverlay` describes a derived effective view; it does not change the original 328 route observations. External URL syntax is not a current availability claim.
+
+Collection counts are cached in `data/collections-registry.json` but derived from the referenced source collections. Use `scripts/sync-collections-registry.mjs --check` before release; `--write` is an intentional metadata update, not a content import.
+
+## Source provenance and historical notes
+
+This guide preserves the original Catalog v2 migration design for reference, while the current operational sources are the route resolver, additive showcase metadata, existing importer, existing ZIP/package builder and test suite. Do not create competing catalog or package systems.
+
+### Product readiness boundary
+
+`data/component-vault.json` may include portfolio-authored verified-reusable records alongside imported source references. Only records marked `verified-reusable` and `exportEligible: true` can be exported as component packages. Imported records with unknown redistribution rights stay reference-only even when their source hash is valid. Distribution capture configurations use browser-local test storage unless an approved, server-side destination contract is separately verified.

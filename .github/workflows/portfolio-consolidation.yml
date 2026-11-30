@@ -1,0 +1,61 @@
+name: Portfolio OS Consolidation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'README.md'
+      - 'docs/automated-asset-maintenance-report.md'
+      - 'docs/catalog-and-imports.md'
+      - 'data/asset-route-resolution.json'
+      - 'data/collections-registry.json'
+      - 'scripts/automated-asset-maintenance.mjs'
+      - 'scripts/smoke-collections.mjs'
+      - 'scripts/sync-collections-registry.mjs'
+      - 'tests/eight-file-reconciliation.test.mjs'
+      - 'docs/collection-expansion-execution-queue.md'
+      - 'docs/portfolio-issue-reconciliation.md'
+      - 'data/maintenance-action-queue.json'
+      - 'data/asset-route-overrides.json'
+      - 'data/portfolio-os-status.json'
+      - 'maintenance/**'
+      - 'assets/js/maintenance-queue.mjs'
+      - 'assets/js/catalog-core.mjs'
+      - 'assets/js/app.js'
+      - 'assets/js/use-asset.mjs'
+      - 'assets/js/asset-distribution-core.mjs'
+      - 'assets/js/product-factory.mjs'
+      - 'build/**'
+      - 'tests/portfolio-consolidation.test.mjs'
+      - 'scripts/generate-maintenance-queue.mjs'
+      - '.github/workflows/portfolio-consolidation.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Protected registry and original sites must not change
+        run: git diff --exit-code origin/main...HEAD -- data/site-registry.json data/transferable-design-themes.json sites/
+      - name: Check browser JS syntax
+        run: |
+          node --check assets/js/app.js
+          node --check assets/js/catalog-core.mjs
+          node --check assets/js/use-asset.mjs
+          node --check assets/js/asset-distribution-core.mjs
+          node --check assets/js/maintenance-queue.mjs
+          node --check assets/js/product-factory.mjs
+      - name: Check source-derived registry and safe maintenance runner
+        run: |
+          node --check scripts/automated-asset-maintenance.mjs
+          node --check scripts/sync-collections-registry.mjs
+          node scripts/automated-asset-maintenance.mjs --check
+          node scripts/sync-collections-registry.mjs --check
+          node scripts/generate-maintenance-queue.mjs --check
+      - name: Regression and package tests
+        run: node --test tests/portfolio-consolidation.test.mjs tests/catalog-v2.test.mjs tests/product-factory.test.mjs tests/collection-expansion.test.mjs tests/product-tools.test.mjs tests/eight-file-reconciliation.test.mjs

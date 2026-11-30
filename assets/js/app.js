@@ -59,7 +59,7 @@
       ? '<a class="btn primary" href="' + esc(path) + '" aria-label="' + esc((row.count > 1 ? "Explore variants of " : "Open ") + row.title) + '">' + (row.count > 1 ? 'Explore Variants' : 'ðŸš€ Open Site') + '<span aria-hidden="true">â†—</span></a>'
       : '<p class="repair-note">' + esc(statusLabel(row)) + '</p>';
     const reuseRoute = row.previewPath || row.path;
-    const useAction = row.count <= 1 && (state.packages[reuseRoute] || state.review[reuseRoute]) ? '<a class="btn" href="' + esc(usePath(reuseRoute)) + '">' + (state.packages[reuseRoute] ? 'Use This Asset' : 'Inspect for Reuse') + '</a>' : '';
+    const useAction = row.count <= 1 && (state.packages[reuseRoute] || state.review[reuseRoute]) ? '<a class="btn" href="/build/distribute/?asset=' + encodeURIComponent(reuseRoute) + '">Distribute</a><a class="btn" href="' + esc(usePath(reuseRoute)) + '">' + (state.packages[reuseRoute] ? 'Use This Asset' : 'Inspect for Reuse') + '</a>' : '';
     const workspaceActions = '<div class="workspace-card-actions"><a class="btn" href="/project/?id=' + encodeURIComponent(row.id) + '">Inspect family</a>' + (row.path ? '<label class="compare-pick"><input type="checkbox" data-compare-id="' + esc(row.id) + '"><span>Compare</span></label><a class="btn" href="/remix/?primary=' + encodeURIComponent(row.id) + '">Remix</a>' : '') + '</div>';
     const preview = voltage ? voltage.quickPreview(row) : '';
     return '<article class="card voltage-card" data-project="' + esc(row.id) + '">'
@@ -200,9 +200,9 @@
       state.entries = model.entries || []; state.groups = model.groups || []; state.candidates = model.groupCandidates || []; state.showcase = showcase.projects || {}; state.previews = previews.projects || {}; state.packages = packages.entries || {}; state.review = packages.review || {}; voltage = voltageModule;
       state.captures = previews.projects || {};
       const readOptional = file => fetch('/data/' + file).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-      const [core,themes,groups,contracts,external,workspace] = await Promise.all([import('/assets/js/catalog-core.mjs'),readOptional('transferable-design-themes.json'),readOptional('asset-groups.json'),readOptional('variant-route-contracts.json'),readOptional('external-project-references.json'),import('/assets/js/portfolio-workspace-core.mjs')]);
+      const [core,themes,groups,contracts,external,routeOverrides,workspace] = await Promise.all([import('/assets/js/catalog-core.mjs'),readOptional('transferable-design-themes.json'),readOptional('asset-groups.json'),readOptional('variant-route-contracts.json'),readOptional('external-project-references.json'),readOptional('asset-route-overrides.json'),import('/assets/js/portfolio-workspace-core.mjs')]);
       catalogCore = core; workspaceCore = workspace; state.themes = themes;
-      state.records = core.normalizeCatalog({ routes:model,showcase,previews,themes,registry:Array.isArray(registry) ? registry : [],groups,contracts,external }).map(row => ({...row,description:row.description || categoryCopy[row.category] || 'Static page layout from the interface experiment collection.'}));
+      state.records = core.normalizeCatalog({ routes:model,showcase,previews,themes,registry:Array.isArray(registry) ? registry : [],groups,contracts,external,routeOverrides }).map(row => ({...row,description:row.description || categoryCopy[row.category] || 'Static page layout from the interface experiment collection.'}));
       setup();
       voltage.mountVoltage({ rows, rerender: () => { render(); if (catalog) { const count = $("#favoritesCount"); if (count) count.textContent = state.favorites.size ? "(" + state.favorites.size + ")" : ""; } }, favorites: state.favorites });
       document.addEventListener('click', event => {

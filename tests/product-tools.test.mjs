@@ -6,7 +6,7 @@ import {qualificationQuiz,roiGenerator,quoteBuilder} from '../assets/js/lead-too
 import {agencyLaunchKit} from '../assets/js/agency-kit-core.mjs';
 const root=new URL('../',import.meta.url);
 const catalog=JSON.parse(await readFile(new URL('data/collections-registry.json',root),'utf8'));
-test('all 17 browser tools are represented as working products in collection metadata',async()=>{
+test('all registered working browser tools have unique routes and readable source pages',async()=>{
  const paths=new Set();
  for(const group of catalog.collections){
   const entries=JSON.parse(await readFile(new URL(group.dataPath.slice(1),root),'utf8')).entries;
@@ -18,7 +18,8 @@ test('all 17 browser tools are represented as working products in collection met
    paths.add(item.demoPath);await stat(new URL(item.demoPath.slice(1)+'index.html',root));
   }
  }
- assert.equal(paths.size,17);
+ assert.equal(paths.size,catalog.collections.reduce((n,x)=>n+(x.workingCount||0),0));
+ assert.ok(paths.size>=17);
 });
 test('SBA acquisition estimator computes annual service and DSCR without eligibility claim',()=>{
  const r=acquisitionAffordability({purchase:1000000,equity:200000,rate:0,years:10,cashFlow:200000});

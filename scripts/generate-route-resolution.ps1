@@ -618,6 +618,42 @@ $stableEntries = @($orderedEntries | ForEach-Object {
   $stable
 })
 
+# The original route evidence is immutable; derived navigation corrections use explicit
+# source-backed overlays. Produce the same overlay contract on every regeneration.
+$overlayData = Read-Json "data/asset-route-overrides.json"
+$overlayEntries = As-Array (Get-Value $overlayData "entries" @())
+$applied = 0
+foreach ($override in $overlayEntries) {
+  if ([string](Get-Value $override "kind" "") -ne "external-link" -or [string](Get-Value $override "verification" "") -ne "syntax-only") {
+    throw "Unsupported route overlay kind/verification."
+  }
+  $slug = [string](Get-Value $override "slug" "")
+  $original = [string](Get-Value $override "sourceOriginalPath" "")
+  $destination = [string](Get-Value $override "destination" "")
+  if (-not $original.StartsWith("/https://") -or -not $destination.StartsWith("https://")) { throw "Unsafe route override: $slug" }
+  $matches = @($stableEntries | Where-Object { $_['slug'] -eq $slug -and $_['originalPath'] -eq $original -and $_['resolutionStatus'] -eq 'unresolved' -and -not $_['resolvedPath'] })
+  if ($matches.Count -ne 1) { throw "Overlay does not match one unresolved source route: $slug" }
+  $applied++
+}
+$effectiveNavigation = [ordered]@{
+  schema = "flash-ui-effective-route-overlay/v1"
+  path = "data/asset-route-overrides.json"
+  consumer = "assets/js/catalog-core.mjs::applyRouteOverrides"
+  scope = "five exact malformed original HTTPS paths; original entries and source-file identities unchanged"
+  appliedExternalLinkCorrections = $applied
+  baseline = [ordered]@{
+    resolved = $summary.resolved
+    unresolved = $summary.unresolved
+    missingEntrypoint = $summary.missingEntrypoint
+  }
+  effectiveCatalogNavigation = [ordered]@{
+    resolved = $summary.resolved + $applied
+    unresolved = $summary.unresolved - $applied
+    missingEntrypoint = $summary.missingEntrypoint
+  }
+  verification = "syntax-only; external destination uptime and production responses not checked"
+  notice = "This field is a dated derived view. The summary and entries above remain the authoritative historical route-resolution evidence."
+}
 $catalogGeneratedAt = if ($previousRoutes -and $previousRoutes.generatedAt) { ([datetime]$previousRoutes.generatedAt).ToUniversalTime().ToString('o') } else { (Get-Date).ToUniversalTime().ToString('o') }
 $output = [ordered]@{
   version = "1.1.0"
@@ -630,6 +666,7 @@ $output = [ordered]@{
     [ordered]@{ familyId = $_; paths = @($candidateFolders[$_]); reason = 'Variant folder absent from grouped index; retained for internal review without creating a canonical project.' }
   })
   entries = $stableEntries
+  additiveNavigationOverlay = $effectiveNavigation
 }
 
 $output | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $dataRoot "asset-route-resolution.json") -Encoding UTF8

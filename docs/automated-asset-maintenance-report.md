@@ -1,5 +1,32 @@
 # Automated Asset Maintenance — Batches 43–47
 
+> **Historical evidence (generated 2026-11-26).** Figures below describe the recorded Batch 43–47 run. PR #136 was merged on 2026-11-30 with a non-mutating, additive navigation override for five malformed HTTPS paths. That overlay does not rewrite the original resolution data or prove external websites are currently up. Do not count these entries as repaired in the historic totals.
+
+## Operator actions (current triage)
+
+The normalized work queue is [`data/maintenance-action-queue.json`](../data/maintenance-action-queue.json), browsable at [`/maintenance/`](https://flash-ui-portfolio.vercel.app/maintenance/). The queue retains **100 evidence-linked observations**: 1 preview, 17 routes, 12 deferred archives, 70 ambiguous framework associations. Priority denotes suggested operator order; no automatic fix is implied.
+
+| Priority | Scope | Required evidence before marking resolved |
+| --- | --- | --- |
+| P0 | Creator House visual fidelity preview (1) | Inspect actual HTML entrypoint, capture output and response; rerun local render and record success |
+| P1 | Five malformed `/https://...` original route entries | Catalog navigation uses `data/asset-route-overrides.json`; check destination URL availability separately |
+| P2 | Other 12 historic route exceptions plus 12 deferred archives | Find an existing canonical entrypoint or source dependency; keep archive traversal/size restrictions |
+| P3 | 70 ambiguous framework associations | Exact repository/archive/project identity with metadata hashes, never inferred from a similar name |
+
+**Effective navigation is different from recorded source resolution.** The historic file records 297 resolved and 15 unresolved entries, plus 2 missing entrypoints. Applying five exact external-link overlays in the catalog produces **302 navigation-resolvable entries and 10 still-unresolved entries**; the 2 missing entrypoints and all archived exceptions remain. These effective figures represent catalog navigation, **not verified production routes**, and do not overwrite the historic summary.
+
+## Repeatable, safe validation
+
+```bash
+node scripts/automated-asset-maintenance.mjs --check
+node scripts/generate-maintenance-queue.mjs --check
+node scripts/sync-collections-registry.mjs --check
+```
+
+The historical multi-phase archive recovery and preview pipeline is deliberately a separate, explicit `--apply` operation with pinned input manifests and a named approved branch. It must not be triggered by a normal report/health check. Prior production smoke 280/280 was performed before later catalog changes and is not an independent post-release verification.
+
+---
+
 - Recovered blocked archives: 17
 - Cataloged framework implementations: 13/83
 - Project families with grouped implementations: 2
@@ -121,3 +148,7 @@
 ## Preview capture failures
 
 - creator-house-visual-fidelity-site — /sites/creator-house-visual-fidelity-site/: Empty page or missing-page response
+
+## Sequence E follow-up (2026-11-30)
+
+The historic report remains immutable evidence. Sequence E retained all importer limits and left the 12 deferred archives and 70 ambiguous framework associations deferred because no exact source identity evidence was added. The five BizCredit/BizFin override destinations were probed as external HTTPS pages during release preparation; reachability is only an availability observation and does not prove ownership, application functionality or deployment identity. Creator House remains an existing source-backed route pending an isolated current preview-capture result; no replacement image or placeholder route was introduced.

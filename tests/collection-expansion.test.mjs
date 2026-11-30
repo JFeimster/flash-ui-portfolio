@@ -5,11 +5,11 @@ import {missedCallWorkflow,invoiceFollowupWorkflow,onboardingWorkflow} from '../
 const root=new URL('../',import.meta.url);
 const load=async p=>JSON.parse(await readFile(new URL(p,root),'utf8'));
 const registry=await load('data/collections-registry.json');
-test('20 collections reference 178 unique product ideas and live local pages',async()=>{
+test('all registered collections reference distinct, real product idea records',async()=>{
  assert.equal(registry.schema,'flash-ui-collections/v1');
- assert.equal(registry.collections.length,20);
- assert.equal(registry.totalConcepts,178);
- assert.equal(registry.collections.reduce((x,c)=>x+c.count,0),178);
+ assert.ok(registry.collections.length>=20);
+ assert.ok(registry.totalConcepts>=178);
+ assert.equal(registry.collections.reduce((x,c)=>x+c.count,0),registry.totalConcepts);
  const ids=new Set();
  for(const group of registry.collections){
   assert.ok(!ids.has('collection:'+group.id));ids.add('collection:'+group.id);
@@ -41,6 +41,25 @@ test('generic collection detail pages are source-aware and searchable',async()=>
  }
  const file=await readFile(new URL('assets/js/collection-detail.mjs',root),'utf8');
  assert.match(file,/navigator.clipboard.writeText/);assert.match(file,/integrationRequirements/);
+});
+test('Creator Utility Lab launches stay additive to the 15 source collection entries',async()=>{
+ const ids=new Set();
+ for(const groupId of ['creator-economy-products','strange-little-tools']){
+  const catalog=await load(`data/collections/${groupId}.json`);
+  for(const item of catalog.entries){
+   ids.add(item.id);
+   assert.equal(item.collectionId,groupId);
+   assert.equal(item.status,'concept');
+   assert.equal(item.demoPath,null);
+   assert.match(item.productionUrl,/^https:\/\//);
+   assert.equal(item.productionDeployment.status,'verified');
+   assert.match(item.productionDeployment.commitSha,/^[a-f0-9]{40}$/);
+  }
+ }
+ assert.equal(ids.size,15);
+ const renderer=await readFile(new URL('assets/js/collection-detail.mjs',root),'utf8');
+ assert.match(renderer,/Launch deployed utility/);
+ assert.match(renderer,/launch\.href=item\.productionUrl/);
 });
 test('missed-call recovery triages urgency and generates draft without sending',()=>{
  const urgent=missedCallWorkflow({caller:'Avery',service:'Commercial repairs',missedMinutes:80,urgency:'urgent'});
