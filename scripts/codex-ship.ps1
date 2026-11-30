@@ -53,7 +53,9 @@ $pr = gh pr view $prUrl --json number,headRefOid --jq '{number:.number,sha:.head
 if ($LASTEXITCODE -ne 0 -or -not $pr.sha) { throw "Could not verify the current PR head SHA." }
 $candidateSha = $pr.sha
 if ((git rev-parse HEAD).Trim() -ne $candidateSha) { throw "Local HEAD does not match the PR candidate SHA; stop before checks or merge." }
-if ((git status --porcelain).Trim()) { throw "Working tree changed after the candidate commit; stop before validation." }
+$dirtyState = git status --porcelain
+if ($LASTEXITCODE -ne 0) { throw "Could not verify the working tree after PR creation." }
+if (($dirtyState -join "").Trim()) { throw "Working tree changed after the candidate commit; stop before validation." }
 node scripts/codex-check.mjs --base=origin/main
 if ($LASTEXITCODE -ne 0) { throw "Focused validation failed against the current PR candidate." }
 
@@ -63,9 +65,21 @@ function Invoke-CriticalGate {
   $script:gateRan = $true
   gh workflow run critical-release.yml --ref $branch -f suite=$Suite
   if ($LASTEXITCODE -ne 0) { throw "Critical Release Gate dispatch failed." }
-  Start-Sleep -Seconds 3
-  $run = gh run list --workflow critical-release.yml --branch $branch --limit 5 --json databaseId,headSha,status,createdAt --jq 'sort_by(.createdAt) | last | {id:.databaseId,sha:.headSha}' | ConvertFrom-Json
-  $runId = [string]$run.id
+  $gateDeadline = (Get-Date).AddMinutes(5)
+  $run = $null
+  while (-not $run) {
+    $runsOutput = gh run list --workflow critical-release.yml --branch $branch --limit 20 --json databaseId,headSha,status,createdAt
+    if ($LASTEXITCODE -ne 0) { throw "Could not read Critical Release Gate run state." }
+    $runsText = ($runsOutput -join "").Trim()
+    if ($runsText) {
+      $runs = @($runsText | ConvertFrom-Json)
+      $run = $runs | Where-Object { $_.headSha -eq $candidateSha } | Sort-Object createdAt | Select-Object -Last 1
+    }
+    if ($run) { break }
+    if ((Get-Date) -ge $gateDeadline) { throw "Critical Release Gate run for candidate $candidateSha was not found." }
+    Start-Sleep -Seconds 5
+  }
+  $runId = [string]$run.databaseId
   if (-not $runId) { throw "Critical Release Gate run was not found." }
   if ($run.sha -ne $candidateSha) { throw "Critical Release Gate run SHA $($run.sha) does not match candidate $candidateSha." }
   gh run watch $runId --exit-status

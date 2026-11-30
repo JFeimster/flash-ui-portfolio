@@ -61,5 +61,8 @@ test('ship script resumes an already-created PR and handles an empty create resp
  const script=fs.readFileSync(new URL('../scripts/codex-ship.ps1',import.meta.url),'utf8');
  assert.match(script,/gh pr list --base main --head \$branch --state open/);
  assert.match(script,/\$createOutput -join/);
+ assert.match(script,/\$dirtyState -join/);
+ assert.match(script,/\.headSha -eq \$candidateSha/);
+ assert.match(script,/gateDeadline/);
  assert.match(script,/PR URL is unavailable/);
 });
