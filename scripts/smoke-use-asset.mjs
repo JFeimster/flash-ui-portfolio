@@ -44,7 +44,7 @@ try {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `asset page should fit ${width}px`);
   }
-  const downloadPromise = page.waitForEvent('download');
+  const downloadPromise = page.waitForEvent('download', { timeout: 12000 }).catch(async error => { throw new Error('ZIP download unavailable: '+(await page.locator('#assetStatus').textContent())+'; '+error.message); });
   await page.getByRole('button', { name: 'Download project ZIP' }).click();
   const download = await downloadPromise;
   const zip = await readFile(await download.path());
