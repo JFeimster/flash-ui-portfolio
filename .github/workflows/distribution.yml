@@ -1,0 +1,39 @@
+name: Distribution Factory
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'assets/js/**'
+      - 'assets/css/distribution-widget.css'
+      - 'build/**'
+      - 'embed/calculator/**'
+      - 'tests/distribution*'
+      - '.github/workflows/distribution.yml'
+permissions:
+  contents: read
+jobs:
+  distribution:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Protect canonical data and imported source
+        run: git diff --exit-code origin/main...HEAD -- data/site-registry.json data/transferable-design-themes.json sites/
+      - name: Syntax and deterministic package tests
+        run: |
+          node --check assets/js/distribution-workspace.mjs
+          node --check assets/js/distribution-widget.mjs
+          node --check assets/js/business-calculator-config.mjs
+          node --test tests/distribution.test.mjs tests/product-factory.test.mjs tests/portfolio-workspace.test.mjs tests/portfolio-navigation.test.mjs tests/collections-and-calculators.test.mjs
+      - name: Install browser test dependency
+        run: npm install --no-save --package-lock=false playwright@1.58.2
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser acceptance and standalone package runtime
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/distribution-server.log 2>&1 &
+          node tests/distribution-browser.mjs
