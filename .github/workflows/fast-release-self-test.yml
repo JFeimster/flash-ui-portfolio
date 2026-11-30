@@ -1,0 +1,40 @@
+name: Fast Release OS self-test
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'AGENTS.md'
+      - 'docs/fast-release-os.md'
+      - 'docs/codex-prompt-library.md'
+      - 'scripts/release-risk.mjs'
+      - 'scripts/codex-check.mjs'
+      - 'scripts/codex-ship.ps1'
+      - 'tests/fast-release-os.test.mjs'
+      - '.github/workflows/**'
+permissions:
+  contents: read
+jobs:
+  fast-release-safety:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate scripts and risk classification
+        run: |
+          node --check scripts/release-risk.mjs
+          node --check scripts/codex-check.mjs
+          node --test tests/fast-release-os.test.mjs
+      - name: Validate PowerShell ship script syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile('scripts/codex-ship.ps1', [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+      - name: Check patch whitespace
+        run: git diff --check origin/main...HEAD
