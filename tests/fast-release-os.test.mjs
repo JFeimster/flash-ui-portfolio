@@ -64,5 +64,7 @@ test('ship script resumes an already-created PR and handles an empty create resp
  assert.match(script,/\$dirtyState -join/);
  assert.match(script,/\.headSha -eq \$candidateSha/);
  assert.match(script,/gateDeadline/);
+ assert.match(script,/\$run\.headSha -ne \$candidateSha/);
+ assert.match(script,/ConvertFrom-Json -InputObject \(\$rulesJson -join/);
  assert.match(script,/PR URL is unavailable/);
 });

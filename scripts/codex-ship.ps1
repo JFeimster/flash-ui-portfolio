@@ -81,7 +81,7 @@ function Invoke-CriticalGate {
   }
   $runId = [string]$run.databaseId
   if (-not $runId) { throw "Critical Release Gate run was not found." }
-  if ($run.sha -ne $candidateSha) { throw "Critical Release Gate run SHA $($run.sha) does not match candidate $candidateSha." }
+  if ($run.headSha -ne $candidateSha) { throw "Critical Release Gate run SHA $($run.headSha) does not match candidate $candidateSha." }
   gh run watch $runId --exit-status
   if ($LASTEXITCODE -ne 0) { throw "Critical Release Gate failed. Codex should inspect that exact run, repair, and rerun." }
 }
@@ -98,13 +98,13 @@ if ($protectionExit -eq 0) { $classic = $protectionJson | ConvertFrom-Json }
 elseif (($protectionJson -join "`n") -notmatch 'Branch not protected \(HTTP 404\)') { throw "Branch protection policy is unavailable; refusing to infer that checks are optional: $protectionJson" }
 $rulesJson = gh api "repos/$repo/rules/branches/main" 2>&1
 if ($LASTEXITCODE -ne 0) { throw "Effective branch rules are unavailable; refusing to infer that checks are optional: $rulesJson" }
-$rules = $rulesJson | ConvertFrom-Json
+$rules = ConvertFrom-Json -InputObject ($rulesJson -join "") -NoEnumerate
 if ($null -eq $rules) { throw "Effective branch rules returned no verifiable policy." }
 $env:CLASSIC_POLICY = if ($classic) { $classic | ConvertTo-Json -Depth 30 -Compress } else { '' }
-$env:RULE_POLICY = $rules | ConvertTo-Json -Depth 30 -Compress
+$env:RULE_POLICY = ConvertTo-Json -InputObject $rules -Depth 30 -Compress
 $requiredJson = node --input-type=module -e "import {requiredNamesFromPolicy,hasUnresolvedRequiredPolicy} from './scripts/required-checks.mjs'; const rules=JSON.parse(process.env.RULE_POLICY); if(hasUnresolvedRequiredPolicy(rules)){console.error('Required workflow policy needs check-context verification');process.exit(2)} const classic=process.env.CLASSIC_POLICY ? JSON.parse(process.env.CLASSIC_POLICY) : null; console.log(JSON.stringify(requiredNamesFromPolicy({classic,rules})))"
 if ($LASTEXITCODE -ne 0) { throw "Could not interpret repository check policy." }
-$required = $requiredJson | ConvertFrom-Json
+$required = @($requiredJson | ConvertFrom-Json)
 if (-not $required.Count) {
   $requiredCheckResult = 'none configured; repository policy verified'
   Write-Host "Repository policy confirms no required checks; candidate SHA and focused validation were verified."
