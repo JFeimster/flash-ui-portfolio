@@ -14,13 +14,15 @@ export function classify(files){
   const critical=[
     'vercel.json','data/site-registry.json','data/transferable-design-themes.json',
     'scripts/import-asset.mjs','scripts/generate-route-resolution.ps1','assets/js/zip-store.mjs',
-    'assets/js/lead-capture-core.mjs','data/asset-route-resolution.json','.github/workflows/'
+    'assets/js/lead-capture-core.mjs','data/asset-route-resolution.json','.github/workflows/',
+    'api/','assets/js/copilot-api-core.mjs','assets/js/copilot-provider.mjs',
+    'assets/js/copilot-core.mjs','scripts/codex-ship.ps1'
   ];
   const high=[
     'assets/js/asset-distribution-core.mjs','assets/js/distribution-widget.mjs','assets/js/distribution-workspace.mjs',
     'assets/js/business-calculators-core.mjs','assets/js/extra-financial-calculators-core.mjs',
     'assets/js/component-vault-core.mjs','scripts/build-component-vault.mjs','data/component-vault.json',
-    'assets/js/product-factory-core.mjs','assets/js/use-asset.mjs'
+    'assets/js/product-factory-core.mjs','assets/js/use-asset.mjs','assets/js/copilot.mjs'
   ];
   let level='low';
   if(files.some(f=>matches(f,critical))) level='critical';
