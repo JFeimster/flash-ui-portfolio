@@ -51,7 +51,7 @@ If focused validation fails, Codex fixes the underlying error and reruns. The sh
 
 ## Production
 
-`vercel.json` already deploys `main` and blocks other branches. The ship script intentionally does not wait on Vercel.
+`vercel.json` already deploys `main` and blocks other branches. The ship script intentionally does not wait on Vercel. After verifying the exact merged PR and remote merge SHA, it refreshes `origin/main` and synchronizes local `main` only when safe. A different worktree, dirty checkout or fast-forward failure is reported separately from confirmed publication. Feature branch cleanup is not forced during merge.
 
 After Codex returns the PR URL and merge SHA, ask ChatGPT to verify GitHub main, Vercel production SHA, only the affected live routes, and the next task.
 

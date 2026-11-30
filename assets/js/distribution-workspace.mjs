@@ -54,6 +54,14 @@ async function init(){
  for(const item of loadBuildQueue().items){const s=item.specification;products.push({id:`build:${item.id}`,buildId:item.id,title:`Build: ${s.name}`,description:s.purpose,audience:s.audience,route:s.functionalSource?.url||'',framework:s.framework,distribution:s.distribution,widget:Object.keys(WIDGETS).find(k=>WIDGETS[k].route===s.functionalSource?.url)});}
  for(const c of state.collections)$('collection').add(new Option(c.name,c.id));
  populate();savedOptions();
+ for(const button of document.querySelectorAll('[data-product-preset]'))button.addEventListener('click',action(async()=>{
+  const name=button.dataset.productPreset;
+  if(!/^[a-z0-9-]+$/.test(name))throw Error('Invalid product preset.');
+  const raw=await textFile('/data/distribution-presets/batch-54/'+name+'.json');
+  if(raw.length>100000)throw Error('Product preset exceeds 100 KB.');
+  const preset=JSON.parse(raw);if(preset.version!==1)throw Error('Unsupported campaign schema.');
+  restore(preset);activeId='';status('Product preset loaded. Review and edit before saving or exporting; no external destination is connected.');
+ }));
  const params=new URLSearchParams(location.search),requested=products.find(x=>params.get('build')?x.buildId===params.get('build'):x.route===params.get('asset')||x.widget===params.get('widget'));
  if(requested){$('product').value=requested.id;selectProduct();const handoff=distributionPrefillFromParams(params);if(Object.keys(handoff).length){config=normalizeDistribution({...config,...handoff});fill(config);render();}}
  if(params.get('context')==='tool-factory'){const raw=sessionStorage.getItem('flash-ui-distribution-handoff');if(raw){const s=JSON.parse(raw);products.push({id:'tool-factory-handoff',title:s.title||'Tool Factory specification',description:s.description||s.purpose||'Generated tool specification; export runnable source from Tool Factory.',route:'/factory/'});populate();$('product').value='tool-factory-handoff';selectProduct();}}

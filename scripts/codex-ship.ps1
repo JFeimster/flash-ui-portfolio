@@ -131,14 +131,62 @@ if (-not $required.Count) {
 }
 $finalPr = gh pr view $prUrl --json headRefOid --jq .headRefOid
 if ($LASTEXITCODE -ne 0 -or $finalPr.Trim() -ne $candidateSha) { throw "PR head changed during validation; verify the new candidate before merging." }
-gh pr merge $prUrl --squash --delete-branch
-if ($LASTEXITCODE -ne 0) { throw "Merge blocked or failed. Diagnose GitHub state; do not retry a state-changing action automatically." }
+# GitHub is authoritative for publication. Local checkout maintenance is
+# deliberately non-blocking after an exact, confirmed remote merge.
+function Get-ConfirmedMergeSha {
+  param([string]$PrUrl, [string]$ExpectedHead)
+  $lookup = gh pr view $PrUrl --json state,mergedAt,mergeCommit,headRefOid,baseRefName
+  if ($LASTEXITCODE -ne 0) { throw "Remote merge state is unavailable. Inspect the existing PR; do not retry the merge automatically." }
+  $merged = ConvertFrom-Json -InputObject ($lookup -join "")
+  $sha = [string]$merged.mergeCommit.oid
+  if ($merged.state -ne 'MERGED' -or -not $merged.mergedAt -or $merged.headRefOid -ne $ExpectedHead -or $merged.baseRefName -ne 'main' -or $sha -notmatch '^[a-fA-F0-9]{40}$') {
+    throw "Remote publication was not confirmed for the exact validated candidate and main base. Inspect the existing PR; do not retry automatically."
+  }
+  return $sha
+}
 
-git switch main
-if ($LASTEXITCODE -ne 0) { throw "Unable to switch to main after merge. Remote merge result should be inspected before proceeding." }
-git pull --ff-only origin main
-if ($LASTEXITCODE -ne 0) { throw "Unable to fast-forward local main; remote merge may still have succeeded." }
-$mergeSha = (git rev-parse HEAD).Trim()
+function Sync-LocalMainAfterMerge {
+  param([string]$MergeSha, [switch]$SkipCheckout)
+  try {
+    git fetch --quiet origin refs/heads/main:refs/remotes/origin/main | Out-Host
+    if ($LASTEXITCODE -ne 0) { return 'Warning: remote merge confirmed; origin/main refresh failed. No checkout attempted.' }
+    git merge-base --is-ancestor $MergeSha refs/remotes/origin/main | Out-Host
+    if ($LASTEXITCODE -ne 0) { return 'Warning: remote merge confirmed; refreshed origin/main does not establish merge ancestry. No checkout attempted.' }
+    if ($SkipCheckout) { return 'origin/main refreshed; local checkout skipped following merge-command warning.' }
+    $worktrees = @(git worktree list --porcelain)
+    if ($LASTEXITCODE -ne 0) { return 'Warning: origin/main refreshed; worktree state unavailable. No checkout attempted.' }
+    if ($worktrees -contains 'branch refs/heads/main') { return 'origin/main refreshed; main is checked out in another worktree. Local branches left untouched.' }
+    $status = @(git status --porcelain)
+    if ($LASTEXITCODE -ne 0) { return 'Warning: origin/main refreshed; working-tree state unavailable. No checkout attempted.' }
+    if (($status -join "").Trim()) { return 'origin/main refreshed; working tree is not clean. Local branches left untouched.' }
+    git show-ref --verify --quiet refs/heads/main | Out-Host
+    if ($LASTEXITCODE -ne 0) { return 'origin/main refreshed; no available local main branch. Checkout skipped.' }
+    git switch main | Out-Host
+    if ($LASTEXITCODE -ne 0) { return 'Warning: origin/main refreshed; local main checkout failed. No force-switch attempted.' }
+    git merge --ff-only refs/remotes/origin/main | Out-Host
+    if ($LASTEXITCODE -ne 0) { return 'Warning: origin/main refreshed; local main could not fast-forward. No reset attempted.' }
+    return 'origin/main refreshed; local main fast-forwarded.'
+  } catch {
+    return "Warning: remote merge confirmed; local synchronization stopped: $($_.Exception.Message)"
+  }
+}
+
+$mergeCommandExit = 0
+try {
+  # Do not request CLI branch deletion: it can switch local worktrees.
+  # The server also checks the exact validated head atomically at merge time.
+  gh pr merge $prUrl --squash --match-head-commit $candidateSha
+  $mergeCommandExit = $LASTEXITCODE
+} catch {
+  $mergeCommandExit = 1
+  Write-Warning "Merge command returned an error; inspect the remote PR state without retrying."
+}
+$mergeSha = Get-ConfirmedMergeSha -PrUrl $prUrl -ExpectedHead $candidateSha
+if ($mergeCommandExit -ne 0) {
+  Write-Warning "The merge command returned an error, but GitHub confirms the exact PR merged. No merge retry or local checkout will be attempted."
+}
+$localSync = Sync-LocalMainAfterMerge -MergeSha $mergeSha -SkipCheckout:($mergeCommandExit -ne 0)
+
 Write-Host ""
 Write-Host "FAST RELEASE HANDOFF"
 Write-Host "PR: $prUrl"
@@ -148,4 +196,7 @@ Write-Host "Risk: $($risk.level)"
 Write-Host "Critical gate: $gateRan"
 Write-Host "Required checks: $requiredCheckResult"
 Write-Host "Browser suite: $($risk.browserSuite)"
-Write-Host "Vercel: main auto-deploy triggered; production review intentionally handed to ChatGPT."
+Write-Host "Remote publication: confirmed"
+Write-Host "Local synchronization: $localSync"
+Write-Host "Vercel: main merge triggers auto-deploy; production review intentionally handed to ChatGPT."
+exit 0

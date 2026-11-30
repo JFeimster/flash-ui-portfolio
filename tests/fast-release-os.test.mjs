@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {classify} from '../scripts/release-risk.mjs';
 import {classifyRequiredChecks,requiredNamesFromPolicy,hasUnresolvedRequiredPolicy} from '../scripts/required-checks.mjs';
 
@@ -67,4 +69,25 @@ test('ship script resumes an already-created PR and handles an empty create resp
  assert.match(script,/\$run\.headSha -ne \$candidateSha/);
  assert.match(script,/ConvertFrom-Json -InputObject \(\$rulesJson -join/);
  assert.match(script,/PR URL is unavailable/);
+});
+
+
+test('ship handoff verifies the actual merged candidate and separates local sync from publication',()=>{
+ const script=fs.readFileSync(new URL('../scripts/codex-ship.ps1',import.meta.url),'utf8');
+ assert.match(script,/gh pr merge \$prUrl --squash --match-head-commit \$candidateSha/);
+ assert.doesNotMatch(script,/gh pr merge[^\r\n]*--delete-branch/);
+ assert.match(script,/Get-ConfirmedMergeSha -PrUrl \$prUrl -ExpectedHead \$candidateSha/);
+ assert.match(script,/branch refs\/heads\/main/);
+ assert.match(script,/git merge --ff-only refs\/remotes\/origin\/main/);
+ assert.match(script,/Local synchronization:/);
+ assert.match(script,/Remote publication: confirmed/);
+});
+
+const pwshProbe=spawnSync('pwsh',['-NoProfile','-NonInteractive','-Command','$PSVersionTable.PSVersion.Major'],{encoding:'utf8'});
+test('PowerShell post-merge routines handle confirmed publication and other worktrees without mutating a real repository',{skip:pwshProbe.error?.code==='ENOENT'?'PowerShell is not installed in this runtime':false},()=>{
+ const fixture=fileURLToPath(new URL('./fast-release-post-merge.ps1',import.meta.url));
+ const shipPath=fileURLToPath(new URL('../scripts/codex-ship.ps1',import.meta.url));
+ const result=spawnSync('pwsh',['-NoProfile','-NonInteractive','-File',fixture,'-ShipPath',shipPath],{encoding:'utf8'});
+ assert.equal(result.status,0,(result.stdout||'')+'\n'+(result.stderr||''));
+ assert.match(result.stdout,/POST-MERGE REGRESSION PASSED/);
 });
