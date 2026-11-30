@@ -48,3 +48,17 @@ export function createZip(files) {
   write(e, 12, centralSize, 4); write(e, 16, offset, 4);
   return new Blob([...local, ...central, end], { type: 'application/zip' });
 }
+// Validate generated stored ZIP payloads against the approved files before download.
+export async function validateStoredZip(blob,files){
+ const bytes=new Uint8Array(await blob.arrayBuffer()),view=new DataView(bytes.buffer);let offset=0;
+ for(const file of files){
+  if(offset+30>bytes.length||view.getUint32(offset,true)!==0x04034b50||view.getUint16(offset+8,true)!==0)throw Error('Invalid stored ZIP entry.');
+  const size=view.getUint32(offset+18,true),nameLength=view.getUint16(offset+26,true),extra=view.getUint16(offset+28,true),start=offset+30+nameLength+extra;
+  const name=new TextDecoder().decode(bytes.slice(offset+30,offset+30+nameLength));
+  const expected=typeof file.bytes==='string'?new TextEncoder().encode(file.bytes):new Uint8Array(file.bytes);
+  if(name!==file.name||size!==expected.length||start+size>bytes.length||expected.some((b,i)=>bytes[start+i]!==b))throw Error('ZIP contents do not match validated package files.');
+  offset=start+size;
+ }
+ if(offset+4>bytes.length||view.getUint32(offset,true)!==0x02014b50)throw Error('ZIP file count or central directory is invalid.');
+ return true;
+}

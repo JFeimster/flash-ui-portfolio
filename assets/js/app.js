@@ -59,7 +59,7 @@
       ? '<a class="btn primary" href="' + esc(path) + '" aria-label="' + esc((row.count > 1 ? "Explore variants of " : "Open ") + row.title) + '">' + (row.count > 1 ? 'Explore Variants' : 'ðŸš€ Open Site') + '<span aria-hidden="true">â†—</span></a>'
       : '<p class="repair-note">' + esc(statusLabel(row)) + '</p>';
     const reuseRoute = row.previewPath || row.path;
-    const useAction = row.count <= 1 && (state.packages[reuseRoute] || state.review[reuseRoute]) ? '<a class="btn" href="' + esc(usePath(reuseRoute)) + '">' + (state.packages[reuseRoute] ? 'Use This Asset' : 'Inspect for Reuse') + '</a>' : '';
+    const useAction = row.count <= 1 && (state.packages[reuseRoute] || state.review[reuseRoute]) ? '<a class="btn" href="/build/distribute/?asset=' + encodeURIComponent(reuseRoute) + '">Distribute</a><a class="btn" href="' + esc(usePath(reuseRoute)) + '">' + (state.packages[reuseRoute] ? 'Use This Asset' : 'Inspect for Reuse') + '</a>' : '';
     const workspaceActions = '<div class="workspace-card-actions"><a class="btn" href="/project/?id=' + encodeURIComponent(row.id) + '">Inspect family</a>' + (row.path ? '<label class="compare-pick"><input type="checkbox" data-compare-id="' + esc(row.id) + '"><span>Compare</span></label><a class="btn" href="/remix/?primary=' + encodeURIComponent(row.id) + '">Remix</a>' : '') + '</div>';
     const preview = voltage ? voltage.quickPreview(row) : '';
     return '<article class="card voltage-card" data-project="' + esc(row.id) + '">'

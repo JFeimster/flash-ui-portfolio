@@ -2,6 +2,17 @@
 
 Updated: 2026-11-30 (America/New_York)
 
+## Sequence D — Distribution & Commercialization Factory
+
+- Work branch: `sequence-d-distribution-commercialization`, separate worktree. B/C smoke reports untouched.
+- Routes: `/build/distribute/` and `/embed/calculator/`; contextual entry from Explorer, project details, reuse, build queue, Tool Factory and three calculators.
+- Reuses Catalog v2, local workspace persistence, build queue, deterministic Copilot prompt contract, asset distribution core and ZIP exporter.
+- Verified locally: 89 Node regression tests plus six focused compatibility/integrity checks; eight browser acceptance workflows; loan-cost, runway and working-capital widgets at 375px; four ZIP downloads; three standalone packages served from exported bytes only.
+- Source provenance: calculator implementations originate in portfolio commit `e299ace6` (loan/runway) and existing working-capital module. Imported prototypes are excluded from runnable distribution packages. No blanket third-party license is asserted.
+- Protected registries and imported source unchanged. No new credentials, lead collection or paid services.
+- Production delivery pending CI and merge. Actual deployment and smoke evidence will be recorded in the PR after release.
+- Remaining issue acceptance: #99 live capture/attribution endpoint, #100 imported component redistribution rights and standalone runtime/compatibility. Neither is claimed complete.
+
 ## Baseline
 
 - Sequence C source branch: `origin/main` at `2e59ce32` before this release. Work branch: `sequence-c-asset-to-product-factory` in a separate worktree; the existing Sequence B checkout and its two modified smoke reports remain untouched.
