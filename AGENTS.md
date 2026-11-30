@@ -10,6 +10,16 @@
 5. **Do not run local tests by default.** The existing deterministic focused checks are available through `-RunLocalTests` only when explicitly requested. Independent GitHub Actions runs focused tests and publishes a post-push or PR release report.
 6. Report exact files, commit SHA, direct-main or PR route, and CI/deployment as *pending*. End immediately, without monitoring.
 
+## Primary local workspace and operating model
+- On the owner's Windows machine, use the existing `flash-ui-portfolio-program` checkout under the Vercel Projects directory as the primary workspace. Confirm the actual root with `git rev-parse --show-toplevel` and check `git status --short --branch` before editing.
+- Reuse this checkout for subsequent assignments. Use ordinary feature branches within it when release risk requires a PR. Do not create new clones, worktrees, or batch-specific root folders without explicit owner authorization.
+- If the primary checkout is unavailable, dirty, or a required branch is checked out elsewhere, inspect `git worktree list` and report the conflict. Preserve existing commits, unrelated tracked edits, untracked source assets, and stashes. Never force-switch, reset, clean, overwrite, or remove a worktree to resolve the conflict. Obtain explicit approval before moving or deleting any existing worktree.
+- After an authorized merge, fetch origin/main and synchronize the primary checkout only when safe; use fast-forward-only synchronization. If local changes or branch ownership block synchronization, preserve them and report the precise remaining action. Do not treat local checkout friction as a failed remote release.
+- Keep temporary browser logs, intermediate screenshots, downloads, and helper artifacts out of release commits. Retain only intentional acceptance evidence; stage exact task-owned paths.
+- Keep the existing Fast Beta Release OS, GitHub repository, main production branch, and Vercel Git deployment. No parallel release pipeline, release-plumbing project, or new infrastructure unless a demonstrated blocker requires an authorized change.
+- Routine changes use independent CI by default. For substantial visual redesigns or complex interactive workflows, use narrowly scoped rendered and functional acceptance when explicitly requested. Test changed behavior, fix actual defects, and retain representative evidence. Do not repeat already-passing checks unless subsequent changes affect them; no exhaustive browsing, redundant gates, CI polling, or deployment waiting.
+- Deliver the requested product outcome, not a partial implementation disguised as completion. State unresolved acceptance criteria and genuine blockers. Stop at the existing risk-routed release handoff.
+
 ## High-risk and protected
 - High/critical: authentication/security, payment/lead delivery, GitHub workflows, Vercel/runtime config, import/ZIP safety, shared app/catalog/navigation/calc infrastructure, source assets in `sites/`, unfamiliar paths and existing release-policy critical areas.
 - Preserve `data/site-registry.json` and `data/transferable-design-themes.json` byte-for-byte without explicit approval. Do not stage these via the beta ship script; preserve all original `sites/` assets and public URLs unless expressly authorized.
