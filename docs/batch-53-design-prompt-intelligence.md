@@ -30,7 +30,7 @@ Every demo runs the same workflow: preserve the source prompt, create an editabl
 
 ## Fast Release OS correction
 
-`scripts/codex-ship.ps1` now verifies effective branch rules and classic protection before treating checks as optional. It distinguishes unconfigured, pending, failed, unavailable, and successful required checks. With no required checks, it continues only after confirming repository policy, matching local and PR candidate SHAs, and rerunning applicable risk-based focused validation after PR creation. Critical gate runs are matched to the candidate SHA. Unknown policy, unavailable APIs, failed checks, changed PR heads, or missing gate evidence stop the release; branch protection is never bypassed.
+`scripts/codex-ship.ps1` now verifies effective branch rules and classic protection before treating checks as optional. It distinguishes unconfigured, pending, failed, unavailable, and successful required checks. With no required checks, it continues only after confirming repository policy, matching local and PR candidate SHAs, and rerunning applicable risk-based focused validation after PR creation. Critical gate runs are matched to the candidate SHA. If a prior attempt already created the branch's open PR, the script reuses that verified PR instead of creating a duplicate; empty CLI output is resolved by querying the PR. Unknown policy, unavailable APIs, failed checks, changed PR heads, or missing gate evidence stop the release; branch protection is never bypassed.
 
 Focused regression tests cover these states in `tests/fast-release-os.test.mjs`. Five-catalog workflow coverage lives in `tests/creative-workflows.test.mjs` alongside the theme, asset-intelligence, and Copilot test suites. The ship script remains responsible for reporting the resulting PR URL, merge SHA, risk class, and critical-gate outcome.
 
@@ -38,7 +38,7 @@ Focused regression tests cover these states in `tests/fast-release-os.test.mjs`.
 
 - Base: `origin/main` at Batch 52 merge `70f60177462dbbaa34852636dfc8f40fbd1ffcb2`; PR [#145](https://github.com/JFeimster/flash-ui-portfolio/pull/145) was confirmed merged before implementation.
 - `node scripts/release-risk.mjs --json`: **critical**, Critical Release Gate required, browser suite `none`.
-- `node scripts/codex-check.mjs`: **passed**, including 48 focused Node tests across Copilot, theme gallery, asset intelligence, catalog relationships, ideas, creative workflow acceptance, and Fast Release OS.
+- `node scripts/codex-check.mjs`: **passed**, including 49 focused Node tests across Copilot, theme gallery, asset intelligence, catalog relationships, ideas, creative workflow acceptance, and Fast Release OS.
 - PowerShell parser validation of `scripts/codex-ship.ps1`: **passed**.
 - `data/site-registry.json` and `data/transferable-design-themes.json`: unchanged from `origin/main`.
 - No live browser or production inspection was needed by the local risk classifier.

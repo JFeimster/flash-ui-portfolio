@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {classify} from '../scripts/release-risk.mjs';
 import {classifyRequiredChecks,requiredNamesFromPolicy,hasUnresolvedRequiredPolicy} from '../scripts/required-checks.mjs';
 
@@ -55,4 +56,10 @@ test('effective rules and classic branch protection both contribute required con
  assert.deepEqual(requiredNamesFromPolicy({classic:{required_status_checks:{contexts:['ci'],checks:[{context:'api-check'}]}},rules:[{type:'required_status_checks',parameters:{required_status_checks:[{context:'gate'}]}}]}),['api-check','ci','gate']);
  assert.equal(hasUnresolvedRequiredPolicy([{type:'workflows'}]),true);
  assert.equal(hasUnresolvedRequiredPolicy([{type:'pull_request'}]),false);
+});
+test('ship script resumes an already-created PR and handles an empty create response safely',()=>{
+ const script=fs.readFileSync(new URL('../scripts/codex-ship.ps1',import.meta.url),'utf8');
+ assert.match(script,/gh pr list --base main --head \$branch --state open/);
+ assert.match(script,/\$createOutput -join/);
+ assert.match(script,/PR URL is unavailable/);
 });

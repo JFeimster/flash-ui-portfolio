@@ -32,8 +32,20 @@ if (-not $Body) {
   $candidateForBody = (git rev-parse HEAD).Trim()
   $Body = "Fast Release OS`n`nRisk: $($risk.level)`nCandidate commit: $candidateForBody`nFocused local validation: passed before PR creation; script reruns it against the verified PR head.`nBrowser suite: $($risk.browserSuite)`n`nProduction review is handed to ChatGPT after merge."
 }
-$prUrl = (gh pr create --base main --head $branch --title $Title --body $Body).Trim()
-if ($LASTEXITCODE -ne 0) { throw "PR creation failed." }
+$existingPrOutput = gh pr list --base main --head $branch --state open --json url --jq '.[0].url // ""'
+if ($LASTEXITCODE -ne 0) { throw "Could not check for an existing open PR on this branch." }
+$prUrl = ($existingPrOutput -join "").Trim()
+if (-not $prUrl) {
+  $createOutput = gh pr create --base main --head $branch --title $Title --body $Body
+  if ($LASTEXITCODE -ne 0) { throw "PR creation failed." }
+  $prUrl = ($createOutput -join "").Trim()
+  if (-not $prUrl) {
+    $lookupOutput = gh pr view $branch --json url --jq .url
+    if ($LASTEXITCODE -ne 0) { throw "PR was created but its URL could not be verified." }
+    $prUrl = ($lookupOutput -join "").Trim()
+  }
+}
+if (-not $prUrl) { throw "Open PR URL is unavailable; stop before validation or merge." }
 
 $repo = (gh repo view --json nameWithOwner --jq .nameWithOwner).Trim()
 if ($LASTEXITCODE -ne 0 -or -not $repo) { throw "Could not identify repository policy target." }
