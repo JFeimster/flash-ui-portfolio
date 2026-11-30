@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const rootArg = process.argv.find(x => x.startsWith('--repo-root='))?.slice('--repo-root='.length);
+const root = path.resolve(rootArg || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const routes = JSON.parse(fs.readFileSync(path.join(root, 'data/asset-route-resolution.json'), 'utf8'));
 const showcase = JSON.parse(fs.readFileSync(path.join(root, 'data/asset-showcase.json'), 'utf8')).projects || {};
 const allowed = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.txt', '.md', '.woff', '.woff2', '.ttf', '.otf']);

@@ -11,16 +11,21 @@ Updated: 2026-11-30 (America/New_York)
 | Sequence E — Product Readiness | `714ebb0cee7c18795775318908d0b65504ffd006` via PR [#140](https://github.com/JFeimster/flash-ui-portfolio/pull/140) | Three portfolio-owned calculator exports include local source hashes. Browser-local capture requires consent and does not transmit records. Vercel deployment matched the merge SHA; `/build/`, `/build/distribute/`, `/embed/calculator/` and `/data/component-vault.json` returned HTTP 200 in the release verification. |
 | Personal Creation Copilot Beta | `66d975df8a89c369733d0d2e46e16bd45b3dda81` via PR [#141](https://github.com/JFeimster/flash-ui-portfolio/pull/141) | Merged after the latest `main` conflict resolution and a passing Critical Release Gate. Focused mocked tests cover disabled/unauthorized behavior, offline actions, quotas, reservations, duplicate settlement and strict outputs. `COPILOT_AI_ENABLED=false` is set in Vercel production; live AI is not claimed. |
 | Fast Release OS | `31b52d709860e05f1bd9a432ff93f71be455e438` via PR [#142](https://github.com/JFeimster/flash-ui-portfolio/pull/142) | Risk-based release checks, focused local validation, guarded ship workflow and selective manual Critical Release Gate are published. Vercel deploys `main`; production review is handed off rather than repeatedly polled. |
+| Batch 51 — Operator Workflow Handoffs | `529389f1772af1d38f9a11b0cbf9ec57969e6eca` via PR [#144](https://github.com/JFeimster/flash-ui-portfolio/pull/144) | Asset-to-build, Workbench-to-build and asset-to-distribution handoffs are merged. The verified merge is the starting point for Batch 52. |
 
-## Active local work
+## Verified Batch 51 handoff
 
-Branch `batch-51-operator-workflow-refinement` contains three focused continuity improvements:
+Batch 51 merged as PR #144 (`529389f1772af1d38f9a11b0cbf9ec57969e6eca`). Its three continuity improvements are in production source:
 
 - Asset Reuse preserves selected project, audience and primary action when continuing to `/build/` or `/build/distribute/`.
 - Workbench transfers the selected idea, operator-edited draft and audience into the existing Asset-to-Product factory using a bounded one-time browser handoff.
 - Asset-to-Product accepts an idea ID in its existing URL contract and fills only supported fields; existing authored prompts are retained in the Workbench handoff.
 
-Targeted tests: **21 passed, 0 failed** across `tests/product-factory.test.mjs`, `tests/asset-product-pipeline.test.mjs` and `tests/distribution.test.mjs`. PR [#144](https://github.com/JFeimster/flash-ui-portfolio/pull/144) is open. Its selected distribution Critical Release Gate, including browser acceptance, passed in run `46447512625`. These changes are not merged or deployed.
+Targeted tests: **21 passed, 0 failed** across `tests/product-factory.test.mjs`, `tests/asset-product-pipeline.test.mjs` and `tests/distribution.test.mjs`. Its selected distribution Critical Release Gate, including browser acceptance, passed in run `46447512625` before merge.
+
+## Batch 52 — Continuous Asset Intake & Reuse
+
+The release extends the existing transactional importer and `/imports/` Source Library. Acceptance covers repeatable ZIP intake, evidence-based duplicate/variant distinctions, existing reuse handoffs and unresolved-import dispositions. Historical archives are not bulk imported.
 
 ## Protected data and source limits
 

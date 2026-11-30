@@ -9,16 +9,17 @@ Updated: 2026-11-30. Current status is based on merged PRs and focused evidence.
 - **Sequence E — Product Readiness:** PR [#140](https://github.com/JFeimster/flash-ui-portfolio/pull/140), merged as `714ebb0cee7c18795775318908d0b65504ffd006`. Three portfolio-owned calculators have independently verified packages; browser-local capture is consent-gated and never sends records. Earlier production verification is recorded in the release PR.
 - **Personal Creation Copilot Beta:** PR [#141](https://github.com/JFeimster/flash-ui-portfolio/pull/141), merged as `66d975df8a89c369733d0d2e46e16bd45b3dda81`. Ten actions, mocked quotas/reservations, strict output validation, operator usage reporting and offline fallback are published. Production `COPILOT_AI_ENABLED=false`; no live provider operation is claimed.
 - **Fast Release OS:** PR [#142](https://github.com/JFeimster/flash-ui-portfolio/pull/142), merged as `31b52d709860e05f1bd9a432ff93f71be455e438`. Use `docs/fast-release-os.md`, `scripts/release-risk.mjs`, `scripts/codex-check.mjs` and `scripts/codex-ship.ps1` for new releases.
+- **Batch 51 — Operator Workflow Handoffs:** PR [#144](https://github.com/JFeimster/flash-ui-portfolio/pull/144), merged as `529389f1772af1d38f9a11b0cbf9ec57969e6eca`. Asset-to-build, Workbench-to-build and asset-to-distribution context handoffs are part of the baseline.
 
-## Current work
+## Batch 52 scope
 
-- `batch-51-operator-workflow-refinement`: PR [#144](https://github.com/JFeimster/flash-ui-portfolio/pull/144) is open for review. It improves asset-to-build context, Workbench-to-build draft transfer, and asset-to-distribution prefill. Targeted unit coverage passes **21/21**; the selected distribution Critical Release Gate passed (run `46447512625`). The PR is not merged or deployed.
+- `batch-52-asset-intake-reuse`: extends the existing transactional ZIP importer and `/imports/` Source Library. Controlled fixtures cover new, exact-repeat, related-variant, unsupported-app, unsafe/conflicting and Asset-to-Product handoff cases; historical archives are not bulk imported.
 - Do not duplicate deferred integration work in this queue. Issue [#139](https://github.com/JFeimster/flash-ui-portfolio/issues/139) is the authoritative deferred backlog and remains **DEFERRED**.
 
 ## Open acceptance work
 
-- [#92 Registry Intake](https://github.com/JFeimster/flash-ui-portfolio/issues/92): importer and additive intake exist; template/schema alignment, collision/provenance gates, and unresolved Batch 19C dispositions remain.
-- [#93 Asset-to-Product Pipeline](https://github.com/JFeimster/flash-ui-portfolio/issues/93): the `/build/` and `/use-asset/` paths are merged and covered by focused tests; keep the issue open for its distinct static/unsupported-app end-to-end acceptance and product-readiness decisions.
+- [#92 Registry Intake](https://github.com/JFeimster/flash-ui-portfolio/issues/92): Batch 52 adds repeat-import, duplicate/variation evidence, source provenance and Batch 19C disposition consistency checks; keep open for any remaining live issue criteria after review.
+- [#93 Asset-to-Product Pipeline](https://github.com/JFeimster/flash-ui-portfolio/issues/93): the `/build/` and `/use-asset/` paths and Batch 51 context contracts are merged; Batch 52 exercises static and unsupported intake plus the existing build handoff. Keep open for distinct product-readiness decisions.
 - [#95 Plugin/MCP/Agent Factory](https://github.com/JFeimster/flash-ui-portfolio/issues/95): deterministic scaffold generation exists; representative artifact, permission and scaffold-vs-operational review remains. No external activation is implied.
 - [#96 Project Intelligence & Reuse](https://github.com/JFeimster/flash-ui-portfolio/issues/96): keep open for source-backed relationship recommendations and large-catalog acceptance.
 - [#99 Revenue & Distribution](https://github.com/JFeimster/flash-ui-portfolio/issues/99): packages, disclosures and local fixtures exist; live lead delivery, CRM connection and conversion attribution remain unimplemented.

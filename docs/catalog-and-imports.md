@@ -55,8 +55,14 @@ The earlier `brokers-manifesto` theme alias was an unresolved suggestion when fi
 node scripts/automated-asset-maintenance.mjs --check
 node scripts/generate-maintenance-queue.mjs --check
 node scripts/sync-collections-registry.mjs --check
-node scripts/import-asset.mjs --source="C:\Exports\new-site.zip" --slug=review-new-site --dry-run
+node scripts/import-asset.mjs --source "C:\Exports\new-site.zip"
+node scripts/import-asset.mjs --source "C:\Exports\new-site.zip" --apply
+node scripts/import-asset.mjs --bulk "C:\Exports\incoming"
 ```
+
+Run the first command as a dry run. Review `sourceKind`, `duplicateStatus`, duplicate and related-file evidence, destination, route, entrypoint, dependency status, blockers and `recommendedNextAction`. An exact fingerprint match is a confirmed duplicate and must reuse its existing route; high file-path/content overlap is only a potential variation and remains additive after operator review. Apply refuses unsafe, conflicting, framework and incomplete sources. A successful static apply regenerates route resolution and `data/asset-packages.json` inside the same rollback boundary. Complete static packages then appear in the existing `/use-asset/`, `/build/` and `/build/distribute/` flows; review-only sources receive no package actions.
+
+The hosted `/imports/` Source Library is a read-only view of published manifests. Its copy buttons provide commands for a local PowerShell session; the page has no file upload or repository write service.
 
 The normal maintenance command is read-only and requires no local Downloads files. Old Batch 42 recovery is a separately gated `--apply` operation with an explicit batch branch and three pinned source manifest inputs, not a general maintenance command.
 
