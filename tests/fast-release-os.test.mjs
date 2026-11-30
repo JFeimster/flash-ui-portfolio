@@ -87,22 +87,21 @@ test('GitHub Actions produces post-push and PR evidence without browser installs
 });
 
 
-test('ship handoff verifies the actual merged candidate and separates local sync from publication',()=>{
+test('ship handoff preserves fail-closed beta routing and leaves merge to reviewers',()=>{
  const script=fs.readFileSync(new URL('../scripts/codex-ship.ps1',import.meta.url),'utf8');
- assert.match(script,/gh pr merge \$prUrl --squash --match-head-commit \$candidateSha/);
- assert.doesNotMatch(script,/gh pr merge[^\r\n]*--delete-branch/);
- assert.match(script,/Get-ConfirmedMergeSha -PrUrl \$prUrl -ExpectedHead \$candidateSha/);
- assert.match(script,/branch refs\/heads\/main/);
- assert.match(script,/git merge --ff-only refs\/remotes\/origin\/main/);
- assert.match(script,/Local synchronization:/);
- assert.match(script,/Remote publication: confirmed/);
+ assert.match(script,/merge-base --is-ancestor origin\/main HEAD/);
+ assert.match(script,/Pre-staged changes detected/);
+ assert.match(script,/data\/site-registry\.json','data\/transferable-design-themes\.json/);
+ assert.match(script,/\$highRisk = \$risk\.level -in @\('high','critical'\)/);
+ assert.match(script,/Merge: owner\/ChatGPT/);
+ assert.doesNotMatch(script,/gh pr merge|gh run watch|gh pr checks|git reset|git push[^\r\n]*--force/);
 });
 
 const pwshProbe=spawnSync('pwsh',['-NoProfile','-NonInteractive','-Command','$PSVersionTable.PSVersion.Major'],{encoding:'utf8'});
-test('PowerShell post-merge routines handle confirmed publication and other worktrees without mutating a real repository',{skip:pwshProbe.error?.code==='ENOENT'?'PowerShell is not installed in this runtime':false},()=>{
+test('PowerShell release helpers preserve arguments and fail closed without mutating a repository',{skip:pwshProbe.error?.code==='ENOENT'?'PowerShell is not installed in this runtime':false},()=>{
  const fixture=fileURLToPath(new URL('./fast-release-post-merge.ps1',import.meta.url));
  const shipPath=fileURLToPath(new URL('../scripts/codex-ship.ps1',import.meta.url));
  const result=spawnSync('pwsh',['-NoProfile','-NonInteractive','-File',fixture,'-ShipPath',shipPath],{encoding:'utf8'});
  assert.equal(result.status,0,(result.stdout||'')+'\n'+(result.stderr||''));
- assert.match(result.stdout,/POST-MERGE REGRESSION PASSED/);
+ assert.match(result.stdout,/BETA RELEASE HELPER REGRESSION PASSED/);
 });
