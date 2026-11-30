@@ -7,13 +7,13 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (-not $CommitMessage) { $CommitMessage = $Title }
-function Invoke-Checked([string]$Name,[string[]]$Args) {
-  & $Name @Args
-  if ($LASTEXITCODE -ne 0) { throw "$Name failed ($LASTEXITCODE): $($Args -join ' ')" }
+function Invoke-Checked([string]$Name,[string[]]$CommandArguments) {
+  & $Name @CommandArguments
+  if ($LASTEXITCODE -ne 0) { throw "$Name failed ($LASTEXITCODE): $($CommandArguments -join ' ')" }
 }
-function Git-Lines([string[]]$Args) {
-  $lines = @(& git @Args)
-  if ($LASTEXITCODE -ne 0) { throw "Git inspection failed: $($Args -join ' ')" }
+function Git-Lines([string[]]$GitArguments) {
+  $lines = @(& git @GitArguments)
+  if ($LASTEXITCODE -ne 0) { throw "Git inspection failed: $($GitArguments -join ' ')" }
   return @($lines | Where-Object { $_ -and $_.Trim() })
 }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js is required for release classification.' }

@@ -1,6 +1,6 @@
 # Batch 54 — Product assembly candidate
 
-Baseline: ae9a7ce2d1a5abe0877a56b06edd9590a4bbd7ec (Batch 53 / PR #146). This is a candidate implementation, not a merged release or new runtime acceptance claim. Existing widget eligibility comes from `data/component-vault.json`; new presets require focused execution and release validation.
+Baseline: Batch 53 / PR #146, reconciled with current `origin/main` before shipping. This remains a candidate, not a merged release or independent runtime acceptance claim. Existing widget eligibility comes from the current package and component manifests.
 
 ## Reusable product configurations
 
@@ -16,7 +16,7 @@ All files are in `data/distribution-presets/batch-54/`. The selected colors and 
 
 ## Commission Estimator: dependency and rights gate
 
-The four variant manifests in `data/asset-packages.json` list only each variant's HTML, CSS, script, theme and local assets. Every variant script imports `../shared/config/commission-config.js` and `../shared/lib/controller.js` / calculator libraries; these shared dependencies are not listed in the individual variant manifests. A complete-static label alone is therefore insufficient to claim a standalone export. Preserve the shared configuration, engine, pay-plan modules, state, reporting and visual controllers. The source `shared/config/commission-config.js` marks compensation as DEMONSTRATION MODE; `shared/config/partner-links.js` has unconfigured partner destinations. Public export of illustrative assumptions is not blanket redistribution rights for all source assets.
+The four variant manifests in `data/asset-packages.json` list only each variant's HTML, CSS, script, theme and local assets. Every variant script imports `../shared/config/commission-config.js` and shared calculator, chart and controller modules; these dependencies are not listed in its individual package manifest. Their metadata now marks all four as `partial prototype` with the package-closure limitation. No calculator source was rewritten or original site asset changed. Keep variants 1 and 3 as reference-only adaptation briefs: rights and independent runtime remain unverified. Preserve the shared configuration, engine, pay-plan modules, state, reporting and visual controllers. `shared/config/commission-config.js` marks compensation DEMONSTRATION MODE; `shared/config/partner-links.js` has unconfigured partner destinations. Public export of illustrative assumptions is not blanket redistribution rights for all source assets.
 
 | Variant | Theme evidence |
 | --- | --- |
@@ -35,20 +35,28 @@ Run from the repository root with Node 22 and a **new output folder outside the 
 node scripts/export-distribution-presets.mjs --out "C:\Users\jason\Downloads\Flash-UI-Batch54-Products"
 ```
 
-The thin adapter calls the existing `distributionPackage`, `createZip` and `validateStoredZip` functions, reads only allowlisted widget modules, and does not call external services. Intended output: eight campaign JSON files, twelve ZIPs (standalone and embed for six widget configurations), and two reference briefs. Generated ZIPs are not committed. Run the command and verify outputs before reporting them as delivered.
+The thin adapter calls the existing `distributionPackage`, `createZip` and `validateStoredZip` functions, reads only allowlisted widget modules, and does not call external services. Generated in `C:\Users\jason\Downloads\Flash-UI-Batch54-Products`: 8 campaign JSON files, 6 standalone-tool ZIPs, 6 website-embed ZIPs and 2 reference briefs (22 files total). The exporter validated each stored ZIP against its generated file list. The output is outside the repository and is not committed. Independent browser/runtime acceptance was not performed.
 
 ### Practical reuse
 
 - Inside Flash UI: select a preset, edit supported branding and CTA, preview, then save to the existing browser-local workspace or build queue.
 - Wix: export Website Embed, paste `embed.html` into the approved HTML Embed element, adjust mobile height/scrolling, and retain the disclosure and fallback link.
 - Independent static Vercel deployment: export Standalone Tool, extract the ZIP, verify its manifest and serve the extracted folder independently; `index.html` is the entry point. No live provider credentials are needed. External deployment is outside Batch 54 authorization.
-- Capital Needs Toolkit: use the runway and working-capital presets as a paired configuration, not a new calculation or sum of unlike metrics. A combined product can use two existing standalone widgets on a relative-link or iframe launcher, only after independent package verification. Preserve both disclosures.
+- Capital Needs Toolkit: the four presets produced two runway and two working-capital standalone/website-embed pairs. Use the products as paired configurations, not a new calculation or sum of unlike metrics. No combined launcher is claimed because independent runtime acceptance was not performed. Preserve both disclosures.
 - Earnings Estimator: use the existing hosted variant as reference and retain the implementation brief. A source-backed derivative requires dependency closure, actual runtime testing and rights review; a UI reference does not prove distribution eligibility.
 
-## Release acceptance still required
+## Acceptance status and remaining work
 
-- Execute `node scripts/codex-check.mjs` and the risk classifier from the reconciled feature branch. Run the new mocked PowerShell regression with PowerShell available.
-- Generate the kits using the command above; inspect manifests, validate representative exported widget runtime, mobile layout, disclosures, and the deliberate unconfigured CTA state. Confirm presets load without overwriting saved configurations.
-- Repair Commission Estimator package eligibility only if the actual dependency closure and rights support it; otherwise retain the reference-only handoff and accurately surface the gap in existing package metadata.
-- Verify the paired capital toolkit or retain two validated packages and an assembly brief. Do not duplicate calculation logic.
-- Preserve protected registries, all original imported sources, existing routes and saved state. Update existing release evidence after actual checks; Issue #139 remains deferred. Do not claim live lead delivery, provider operation or imported-source redistribution rights.
+- Per the Fast Beta Release instruction for this task, local test suites and GitHub/Vercel monitoring were not run. The exporter completed and validated generated ZIP contents; standalone runtime, responsive behavior, disclosure rendering, preset-load persistence and browser acceptance remain unverified.
+- Commission Estimator variants 1-4 are no longer labeled complete static packages. Variants 1 and 3 remain reference-only; dependency bundling, independent runtime and redistribution-rights review are still required before runnable export.
+- The capital toolkit is provided as paired runway and working-capital packages; no combined launcher or combined financial recommendation is claimed.
+- Protected registries and source files are preserved. No GitHub issues are closed or modified. Issue #139 remains deferred; no lead delivery, provider operation or imported-source redistribution rights are claimed.
+- Release classification, commit, PR URL and candidate SHA are recorded by the Fast Beta ship handoff. CI and Vercel remain pending; this candidate is not merged or production-verified.
+
+## Product reuse
+
+- Open `/build/distribute/`, load/import one of the eight campaign JSON files, edit branding and CTA text, retain the disclosure, preview, then save to the existing browser-local workspace or build queue.
+- Wix: use the matching `-website-embed.zip`, place `embed.html` in an approved HTML Embed element, adjust mobile height/scrolling, and keep disclosure and fallback link.
+- Independent static hosting: extract a `-standalone-tool.zip` and serve its `index.html`. These generated packages passed stored-ZIP content validation; independently hosted runtime has not been accepted in this batch.
+- For Capital Needs, keep runway and working-capital outputs separate and retain each calculator's own assumptions and disclosures.
+- For earnings estimation, use the existing hosted variant as a reference and the `.reference.md` adaptation brief; do not distribute its source as a runnable package.

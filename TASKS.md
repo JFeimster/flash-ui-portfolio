@@ -24,7 +24,7 @@ Updated: 2026-11-30. Current status is based on merged PRs and focused evidence.
 
 ## Batch 54 product assembly candidate
 
-- [ ] Review and validate the existing-workspace product presets, reference-only Commission Estimator adaptation briefs, local distribution export adapter, and worktree-safe post-merge handoff. See [Batch 54 product assembly](docs/batch-54-product-assembly.md). Do not mark the new packages or release as verified until actual focused execution and independent runtime acceptance are recorded.
+- [ ] Batch 54 product assembly candidate: all 8 campaign configurations exported to `C:\Users\jason\Downloads\Flash-UI-Batch54-Products`, with 6 standalone ZIPs, 6 website-embed ZIPs and 2 Commission Estimator reference briefs. The exporter validated stored ZIP contents. Commission Estimator variants 1-4 are corrected to `partial prototype` because their shared imports are excluded from individual package manifests; rights and independent runtime remain unverified. Local suites/browser acceptance were not run; PR/CI/Vercel status is in the Fast Beta handoff. See [Batch 54 product assembly](docs/batch-54-product-assembly.md).
 - Issue #139 remains deferred; the preset CTA, lead capture and tracking destinations are not connected.
 
 ## Open acceptance work
