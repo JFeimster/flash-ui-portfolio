@@ -49,8 +49,8 @@ function Invoke-CriticalGate {
 
 if ($risk.requiresAction) { Invoke-CriticalGate -Suite $risk.browserSuite }
 
-gh pr checks $prUrl --required
-if ($LASTEXITCODE -ne 0) { throw "Required GitHub checks are not confirmed green; stop before merge." }
+gh pr checks $prUrl --required --watch
+if ($LASTEXITCODE -ne 0) { throw "Required GitHub checks failed, were unavailable, or timed out; stop before merge." }
 gh pr merge $prUrl --squash --delete-branch
 if ($LASTEXITCODE -ne 0) { throw "Merge blocked or failed. Diagnose GitHub state; do not retry a state-changing action automatically." }
 
