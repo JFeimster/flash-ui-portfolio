@@ -90,3 +90,15 @@ No canonical `data/site-registry.json`, theme-master or original `/sites/` chang
 Sequence E uses the existing Component Vault, Distribution Workspace and ZIP validation path. Three portfolio-authored calculator widgets are independently packageable from `/build/`; their package manifests include local module hashes, setup instructions and clear limits. The twelve imported vault records remain source-reference-only because their redistribution rights and standalone runtime have not been independently established.
 
 The Distribution Workspace has a versioned, browser-local consent fixture for testing form behavior. It validates consent, email and attribution identifiers, rejects duplicates, and explicitly reports that no network delivery, CRM, conversion or attribution integration is connected. A real destination remains an external configuration and authorization requirement.
+
+
+## Fast Release OS
+
+Codex uses local risk classification and focused tests, then automates branch push, PR creation and squash merge through `scripts/codex-ship.ps1`. Broad Playwright workflows are manual specialist tools rather than automatic PR gates. Vercel deploys `main`; live production review is intentionally handed to ChatGPT when useful.
+
+- [Fast Release OS](docs/fast-release-os.md)
+- `node scripts/release-risk.mjs --json`
+- `node scripts/codex-check.mjs`
+- `pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "Release title"`
+
+Route-resolution validation remains automatic for route-contract/source changes. Critical release changes use the manual `Critical Release Gate`; ordinary work does not install browsers or wait on production verification.

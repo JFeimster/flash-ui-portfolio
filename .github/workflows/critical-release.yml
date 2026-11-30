@@ -1,0 +1,70 @@
+name: Critical Release Gate
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Optional targeted browser suite
+        required: true
+        default: none
+        type: choice
+        options:
+          - none
+          - distribution
+          - factory
+          - portfolio
+
+permissions:
+  contents: read
+
+concurrency:
+  group: critical-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Focused deterministic release check
+        run: |
+          git fetch --no-tags origin main
+          node scripts/release-risk.mjs --base=origin/main --json
+          node scripts/codex-check.mjs --base=origin/main
+      - name: Install browser only when requested
+        if: inputs.suite != 'none'
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Serve portfolio only when browser requested
+        if: inputs.suite != 'none'
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory . > /tmp/critical-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/critical-http.log
+          exit 1
+      - name: Distribution browser acceptance
+        if: inputs.suite == 'distribution'
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
+        run: node tests/distribution-browser.mjs
+      - name: Tool Factory browser acceptance
+        if: inputs.suite == 'factory'
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
+        run: node scripts/smoke-tool-factory.mjs
+      - name: Shared portfolio browser acceptance
+        if: inputs.suite == 'portfolio'
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
+        run: |
+          node scripts/smoke-portfolio-navigation.mjs
+          node scripts/smoke-use-asset.mjs
