@@ -16,13 +16,15 @@ export function classify(files){
     'scripts/import-asset.mjs','scripts/generate-route-resolution.ps1','assets/js/zip-store.mjs',
     'assets/js/lead-capture-core.mjs','data/asset-route-resolution.json','.github/workflows/',
     'api/','assets/js/copilot-api-core.mjs','assets/js/copilot-provider.mjs',
+    'scripts/codex-check.mjs','scripts/release-risk.mjs',
     'assets/js/copilot-core.mjs','scripts/codex-ship.ps1'
   ];
   const high=[
     'assets/js/asset-distribution-core.mjs','assets/js/distribution-widget.mjs','assets/js/distribution-workspace.mjs',
     'assets/js/business-calculators-core.mjs','assets/js/extra-financial-calculators-core.mjs',
     'assets/js/component-vault-core.mjs','scripts/build-component-vault.mjs','data/component-vault.json',
-    'assets/js/product-factory-core.mjs','assets/js/use-asset.mjs','assets/js/copilot.mjs'
+    'assets/js/product-factory-core.mjs','assets/js/use-asset.mjs','assets/js/copilot.mjs',
+    'data/asset-packages.json','sites/'
   ];
   let level='low';
   if(files.some(f=>matches(f,critical))) level='critical';
