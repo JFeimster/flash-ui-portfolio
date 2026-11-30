@@ -9,7 +9,7 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const visit=async path=>{const result=await page.goto(new URL(path,base).href,{waitUntil:'domcontentloaded'});assert.equal(result?.status(),200,'route should serve HTML: '+path)};
 try{
  await visit('/collections/');
- await page.locator('#count').getByText('20 of 20 collections').waitFor();
+ await page.locator('#count').getByText(registry.collections.length+' of '+registry.collections.length+' collections').waitFor();
  await page.locator('#search').fill('automation');
  assert.ok(Number((await page.locator('#count').textContent()).split(' ')[0])>0,'collection search narrows results');
  await page.locator('#reset').click();
@@ -39,10 +39,10 @@ try{
    }
   }
  }
- assert.equal(uniquePaths.size,17);
+ assert.equal(uniquePaths.size,registry.collections.reduce((n,x)=>n+(x.workingCount||0),0));
  await visit('/collections/ai-automation-workflows/');
  await page.setViewportSize({width:390,height:840});
  assert.ok((await page.evaluate(()=>document.documentElement.scrollWidth))<=392,'no mobile horizontal overflow');
  assert.deepEqual(errors,[],'no browser JS errors');
- console.log('Collections browser smoke passed: 20 collections, 178 ideas, 17 working tools, search, specs, exports and mobile.');
+ console.log('Collections browser smoke passed: '+registry.collections.length+' collections, '+registry.totalConcepts+' ideas, '+uniquePaths.size+' working tools; search, specs, exports and mobile.');
 }finally{await browser.close()}

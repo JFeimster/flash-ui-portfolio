@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+const base=process.env.PLAYWRIGHT_BASE_URL||'http://127.0.0.1:4173';
+const data=JSON.parse(await readFile(new URL('../data/maintenance-action-queue.json',import.meta.url),'utf8'));
+const browser=await chromium.launch({headless:true});
+const page=await browser.newPage({viewport:{width:1280,height:800},acceptDownloads:true});
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+try{
+ let response=await page.goto(new URL('/maintenance/',base).href,{waitUntil:'domcontentloaded'});assert.equal(response?.status(),200);
+ await page.locator('#count').getByText(data.items.length+' of '+data.items.length+' recorded exceptions').waitFor();
+ await page.locator('#priority').selectOption('P0');
+ await page.locator('#count').getByText('1 of '+data.items.length+' recorded exceptions').waitFor();
+ assert.match(await page.locator('#cards').textContent(),/creator-house-visual-fidelity-site/);
+ await page.locator('#priority').selectOption('P1');
+ assert.equal(await page.locator('#cards a[href^="https://"]').count(),5);
+ await page.locator('#reset').click();
+ response=await page.goto(new URL('/build/',base).href,{waitUntil:'domcontentloaded'});assert.equal(response?.status(),200);
+ assert.equal(await page.getByRole('link',{name:'Maintenance queue'}).count(),1);
+ await page.goto(new URL('/use-asset/?asset='+encodeURIComponent('/sites/the-gentleman-degenerate/variant-1/'),base).href,{waitUntil:'domcontentloaded'});
+ await page.locator('#distributionChannel').selectOption('affiliate-tool');
+ assert.match(await page.locator('#distributionText').textContent(),/approved referral\/affiliate disclosure/);
+ await page.getByRole('button',{name:'Download project ZIP'}).click();
+ await page.waitForFunction(() => document.querySelector('#assetStatus')?.textContent?.includes('Complete the required affiliate disclosure'));
+ assert.match(await page.locator('#assetStatus').textContent(),/Complete the required affiliate disclosure/);
+ await page.locator('#briefDisclosure').fill('Affiliate compensation may apply under approved partner terms.');
+ const downloadPromise=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download project ZIP'}).click();
+ const download=await downloadPromise;const zip=await readFile(await download.path());
+ for(const file of ['CUSTOMIZE.md','README.md','package-manifest.json','DISTRIBUTION.md'])assert.ok(zip.includes(Buffer.from(file)),'ZIP missing '+file);
+ await page.setViewportSize({width:390,height:844});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=392),'mobile viewport must not overflow');
+ assert.deepEqual(errors,[]);
+ console.log('Consolidation browser acceptance: triage, route candidates, build link, export disclosure gate, manifest ZIP and mobile passed.');
+}finally{await browser.close()}

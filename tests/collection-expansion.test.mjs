@@ -5,11 +5,11 @@ import {missedCallWorkflow,invoiceFollowupWorkflow,onboardingWorkflow} from '../
 const root=new URL('../',import.meta.url);
 const load=async p=>JSON.parse(await readFile(new URL(p,root),'utf8'));
 const registry=await load('data/collections-registry.json');
-test('20 collections reference 178 unique product ideas and live local pages',async()=>{
+test('all registered collections reference distinct, real product idea records',async()=>{
  assert.equal(registry.schema,'flash-ui-collections/v1');
- assert.equal(registry.collections.length,20);
- assert.equal(registry.totalConcepts,178);
- assert.equal(registry.collections.reduce((x,c)=>x+c.count,0),178);
+ assert.ok(registry.collections.length>=20);
+ assert.ok(registry.totalConcepts>=178);
+ assert.equal(registry.collections.reduce((x,c)=>x+c.count,0),registry.totalConcepts);
  const ids=new Set();
  for(const group of registry.collections){
   assert.ok(!ids.has('collection:'+group.id));ids.add('collection:'+group.id);

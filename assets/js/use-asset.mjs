@@ -1,4 +1,6 @@
 import { createZip } from './zip-store.mjs';
+import { validatePackageFiles } from './product-factory-core.mjs';
+import { distributionBrief, staticSourceManifest } from './asset-distribution-core.mjs';
 
 const shell = document.querySelector('#assetShell');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -48,18 +50,20 @@ async function init() {
   }
   document.title = `Use ${entry.title} · Flash UI Portfolio`;
   let prompt = customizationPrompt(entry);
+  let distribution = distributionBrief(entry);
   const embed = `<iframe title="${entry.title.replaceAll('"', '&quot;')}" src="${new URL(entry.previewPath, location.origin).href}" loading="lazy" style="border:0;width:100%;height:700px"></iframe>`;
   shell.innerHTML = `<nav><a href="/sites/">← Portfolio</a><a href="${esc(entry.previewPath)}" target="_blank" rel="noopener">Open original ↗</a></nav>
     <header><p class="eyebrow">Complete static site</p><h1>Use ${esc(entry.title)}</h1><p>${esc(entry.description || 'Download the source, make it yours, and publish it as a static site.')}</p>
     <div class="asset-actions"><button type="button" id="downloadAsset">Download project ZIP</button><button type="button" id="copyPrompt">Copy implementation brief</button></div><p id="assetStatus" role="status" aria-live="polite">${entry.files.length} source files included</p></header>
     <section class="preview"><div class="section-head"><h2>Live preview</h2><a href="${esc(entry.previewPath)}" target="_blank" rel="noopener">Open full size ↗</a></div><iframe src="${esc(entry.previewPath)}" title="Preview of ${esc(entry.title)}" loading="lazy"></iframe></section>
     <section class="source-inspection"><h2>Source files</h2><p>These files are included in the ZIP. Open any file to inspect the source.</p><ul class="source-files">${entry.files.map(file => `<li><a href="${esc(file.source)}" target="_blank" rel="noopener">${esc(file.name)}</a></li>`).join('')}</ul><h3>External dependencies</h3><p>${entry.externalDependencies?.length ? 'These source URLs may require a connection or your own account:' : 'No external URLs detected in the HTML or CSS.'}</p>${entry.externalDependencies?.length ? `<ul>${entry.externalDependencies.map(url => `<li><code>${esc(url)}</code></li>`).join('')}</ul>` : ''}${entry.sourceUrl ? `<a href="${esc(entry.sourceUrl)}" target="_blank" rel="noopener noreferrer">View repository source ↗</a>` : ''}</section>
-    <section class="instructions"><div><h2>Implementation brief</h2><p>Set your destination details, then copy this brief with the source package.</p><div class="brief-fields"><label>Brand<input id="briefBrand" placeholder="Your brand"></label><label>Audience<input id="briefAudience" placeholder="Who it serves"></label><label>Primary action<input id="briefAction" placeholder="What visitors should do"></label></div><pre id="promptText"></pre></div><div><h2>Embed hosted preview</h2><p>This iframe displays the existing hosted page. It does not transfer its source or functionality to your project.</p><button type="button" id="copyEmbed">Copy embed code</button><pre id="embedText"></pre><h2>Run locally</h2><ol><li>Extract the ZIP.</li><li>Open a terminal in the extracted folder.</li><li>Run <code>python -m http.server 4173</code>.</li><li>Visit <code>http://127.0.0.1:4173/</code>.</li></ol></div></section>`;
+    <section class="instructions"><div><h2>Implementation brief</h2><p>Set your destination details, then copy this brief with the source package.</p><div class="brief-fields"><label>Brand<input id="briefBrand" placeholder="Your brand"></label><label>Audience<input id="briefAudience" placeholder="Who it serves"></label><label>Primary action<input id="briefAction" placeholder="What visitors should do"></label><label>Distribution channel<select id="distributionChannel"><option value="standalone-site">Standalone site</option><option value="wix-embed">Wix / iframe embed</option><option value="lead-magnet">Lead magnet</option><option value="affiliate-tool">Affiliate / referral</option></select></label><label>Approved disclosure (required for affiliate handoff)<textarea id="briefDisclosure" rows="3" placeholder="Insert your approved partner/affiliate disclosure; do not fabricate terms"></textarea></label></div><pre id="promptText"></pre><h3>Distribution handoff</h3><p>Portable instructions only; no traffic, tracking or customer records are sent.</p><pre id="distributionText"></pre></div><div><h2>Embed hosted preview</h2><p>This iframe displays the existing hosted page. It does not transfer its source or functionality to your project.</p><button type="button" id="copyEmbed">Copy embed code</button><pre id="embedText"></pre><h2>Run locally</h2><ol><li>Extract the ZIP.</li><li>Open a terminal in the extracted folder.</li><li>Run <code>python -m http.server 4173</code>.</li><li>Visit <code>http://127.0.0.1:4173/</code>.</li></ol></div></section>`;
   document.querySelector('#promptText').textContent = prompt;
   document.querySelector('#embedText').textContent = embed;
   const status = document.querySelector('#assetStatus');
-  const updatePrompt = () => { prompt = customizationPrompt(entry, { brand: document.querySelector('#briefBrand').value.trim(), audience: document.querySelector('#briefAudience').value.trim(), action: document.querySelector('#briefAction').value.trim() }); document.querySelector('#promptText').textContent = prompt; };
-  for (const id of ['briefBrand', 'briefAudience', 'briefAction']) document.getElementById(id).addEventListener('input', updatePrompt);
+  const updatePrompt = () => { const config={brand: document.querySelector('#briefBrand').value.trim(), audience: document.querySelector('#briefAudience').value.trim(), action: document.querySelector('#briefAction').value.trim(), channel: document.querySelector('#distributionChannel').value, disclosure: document.querySelector('#briefDisclosure').value.trim()}; prompt=customizationPrompt(entry,config); document.querySelector('#promptText').textContent=prompt; try{distribution=distributionBrief(entry,config,location.origin);document.querySelector('#distributionText').textContent=distribution;}catch(error){distribution='';document.querySelector('#distributionText').textContent=error.message;} };
+  for (const id of ['briefBrand', 'briefAudience', 'briefAction','briefDisclosure','distributionChannel']) document.getElementById(id).addEventListener(id==='distributionChannel'?'change':'input', updatePrompt);
+  updatePrompt();
   document.querySelector('#copyEmbed').addEventListener('click', async () => { try { await navigator.clipboard.writeText(embed); status.textContent = 'Embed code copied.'; } catch { status.textContent = 'Copy failed. Select the embed code below instead.'; } });
   document.querySelector('#copyPrompt').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(prompt); status.textContent = 'Customization prompt copied.'; }
@@ -72,9 +76,15 @@ async function init() {
       const files = await Promise.all(entry.files.map(async file => {
         const response = await fetch(file.source);
         if (!response.ok) throw new Error(`Could not fetch ${file.name}.`);
-        return { name: file.name, bytes: new Uint8Array(await response.arrayBuffer()) };
+        return { name: file.name, source: file.source, bytes: new Uint8Array(await response.arrayBuffer()) };
       }));
-      files.push({ name: 'CUSTOMIZE.md', bytes: prompt }, { name: 'README.md', bytes: readme(entry) });
+      if (!distribution) throw new Error('Complete the required affiliate disclosure before exporting.');
+      const manifest = await staticSourceManifest(entry,files);
+      const additions=[{name:'CUSTOMIZE.md',bytes:prompt},{name:'README.md',bytes:readme(entry)},{name:'DISTRIBUTION.md',bytes:distribution},{name:'package-manifest.json',bytes:JSON.stringify(manifest,null,2)+'\\n'}];
+      const sourceNames=new Set(files.map(file=>file.name));
+      if(additions.some(file=>sourceNames.has(file.name)))throw new Error('Source package collides with reserved export documents. Inspect the original asset before exporting.');
+      files.push(...additions);
+      validatePackageFiles(files);
       const blob = createZip(files);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');

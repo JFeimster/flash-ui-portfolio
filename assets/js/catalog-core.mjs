@@ -5,6 +5,19 @@ const arrays = new Set(['industries','audiences','capabilities','designThemeIds'
 const list = value => Array.isArray(value) ? value : value ? [value] : [];
 const unique = values => [...new Set(values.filter(Boolean))].sort();
 const validRoute = e => e.resolutionStatus === 'resolved' && e.resolvedPath;
+/** Apply only exact, syntax-verified external destination corrections. The source inventory remains unchanged. */
+export function applyRouteOverrides(entries,overlay={}) {
+ const records=Array.isArray(overlay.entries)?overlay.entries:[];
+ const bySlug=new Map(records.filter(r=>r?.kind==='external-link'&&/^https:\/\/[^/\s]+\/?/.test(r.destination||'')&&r.sourceOriginalPath?.startsWith('/https://')).map(r=>[r.slug,r]));
+ return entries.map(entry=>{
+  const rule=bySlug.get(entry.slug);
+  if(!rule||entry.originalPath!==rule.sourceOriginalPath||entry.resolutionStatus!=='unresolved'||entry.resolvedPath)return entry;
+  const parsed=new URL(rule.destination);
+  if(parsed.protocol!=='https:'||parsed.username||parsed.password||!parsed.hostname||parsed.search||parsed.hash)return entry;
+  return {...entry,resolutionStatus:'resolved',resolvedPath:parsed.href,resolutionReason:'External URL syntax corrected by additive metadata; destination uptime unverified',productionVerification:'unverified'};
+ });
+}
+
 export function resolveThemes(values, master = {}) {
   const themes = master.themes || [];
   const ids = [], unresolved = [];
@@ -14,8 +27,8 @@ export function resolveThemes(values, master = {}) {
   }
   return { ids: unique(ids), suggestions: unique(unresolved).map(value => ({ value, status: 'unresolved', candidates: themes.filter(t => t.name?.toLowerCase() === String(value).toLowerCase()).map(t => t.id) })) };
 }
-export function normalizeCatalog({ routes = {}, showcase = {}, previews = {}, themes = {}, registry = [], groups = {}, contracts = {}, external = {} } = {}) {
-  const entries = routes.entries || [], definitions = [...new Map([...(groups.groups || []), ...(routes.groups || [])].map(g => [g.groupId,g])).values()];
+export function normalizeCatalog({ routes = {}, showcase = {}, previews = {}, themes = {}, registry = [], groups = {}, contracts = {}, external = {}, routeOverrides = {} } = {}) {
+  const entries = applyRouteOverrides(routes.entries || [],routeOverrides), definitions = [...new Map([...(groups.groups || []), ...(routes.groups || [])].map(g => [g.groupId,g])).values()];
   const records = [], covered = new Set(), seenPaths = new Set();
   const make = (id, members, group) => {
     const copy = showcase.projects?.[id] || {}, explicit = copy.catalog || {}, preview = previews.projects?.[id] || {};
