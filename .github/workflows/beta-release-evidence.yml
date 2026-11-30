@@ -1,0 +1,67 @@
+name: Beta release evidence
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: flash-ui-beta-evidence-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Risk and release-script policy tests
+        id: policy
+        run: |
+          node --check scripts/release-risk.mjs
+          node --check scripts/codex-check.mjs
+          node --check scripts/beta-release-report.mjs
+          node --test tests/fast-release-os.test.mjs
+      - name: PowerShell beta ship syntax
+        id: powershell
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile('scripts/codex-ship.ps1', [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+      - name: Focused change-specific checks, no browser
+        id: focused
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE_SHA" ] || [[ "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "No usable base SHA; fail closed."
+            exit 1
+          fi
+          node scripts/codex-check.mjs --base="$BASE_SHA"
+      - name: Publish release report
+        if: always()
+        env:
+          REPORT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          REPORT_POLICY_STATUS: ${{ steps.policy.outcome }}
+          REPORT_PS_STATUS: ${{ steps.powershell.outcome }}
+          REPORT_FOCUSED_STATUS: ${{ steps.focused.outcome }}
+          REPORT_EVENT: ${{ github.event_name }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/beta-release-report.mjs
+      - name: Attach JSON report for ChatGPT review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flash-ui-beta-release-report
+          path: artifacts/flash-ui-beta-release-report.json
+          if-no-files-found: warn
+          retention-days: 14

@@ -57,14 +57,29 @@ test('effective rules and classic branch protection both contribute required con
  assert.equal(hasUnresolvedRequiredPolicy([{type:'workflows'}]),true);
  assert.equal(hasUnresolvedRequiredPolicy([{type:'pull_request'}]),false);
 });
-test('ship script resumes an already-created PR and handles an empty create response safely',()=>{
+test('beta ship script never polls CI or merges high risk, and stages exact paths',()=>{
  const script=fs.readFileSync(new URL('../scripts/codex-ship.ps1',import.meta.url),'utf8');
- assert.match(script,/gh pr list --base main --head \$branch --state open/);
- assert.match(script,/\$createOutput -join/);
- assert.match(script,/\$dirtyState -join/);
- assert.match(script,/\.headSha -eq \$candidateSha/);
- assert.match(script,/gateDeadline/);
- assert.match(script,/\$run\.headSha -ne \$candidateSha/);
- assert.match(script,/ConvertFrom-Json -InputObject \(\$rulesJson -join/);
- assert.match(script,/PR URL is unavailable/);
+ assert.doesNotMatch(script,/gh run watch|gh pr checks|Start-Sleep|while \(-not \$run\)/);
+ assert.doesNotMatch(script,/gh pr merge|git add -A\s*[\r\n]/);
+ assert.match(script,/\$RunLocalTests/);
+ assert.match(script,/Invoke-Checked 'git' \(@\('add','-A','--'\) \+ \$Paths\)/);
+ assert.match(script,/HEAD:main/);
+ assert.match(script,/gh pr create/);
+ assert.match(script,/HANDOFF/);
+});
+test('risk routing preserves direct-main for isolated UI and PRs for sensitive code',()=>{
+ assert.equal(classify(['ideas/index.html']).level,'normal');
+ assert.equal(classify(['docs/example.md']).level,'low');
+ for(const file of ['sites/new-site/index.html','api/copilot.mjs','assets/js/lead-capture-core.mjs','vercel.json','scripts/codex-ship.ps1','AGENTS.md','scripts/unknown-service.mjs']){
+  assert.ok(['high','critical'].includes(classify([file]).level),file);
+ }
+ assert.equal(classify(['data/site-registry.json']).level,'critical');
+});
+test('GitHub Actions produces post-push and PR evidence without browser installs',()=>{
+ const workflow=fs.readFileSync(new URL('../.github/workflows/beta-release-evidence.yml',import.meta.url),'utf8');
+ assert.match(workflow,/push:\s*\n\s*branches:\s*\[main\]/);
+ assert.match(workflow,/pull_request:/);
+ assert.match(workflow,/scripts\/codex-check.mjs/);
+ assert.match(workflow,/actions\/upload-artifact@v4/);
+ assert.doesNotMatch(workflow,/playwright install|install.*chromium/i);
 });
