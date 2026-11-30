@@ -42,6 +42,25 @@ test('generic collection detail pages are source-aware and searchable',async()=>
  const file=await readFile(new URL('assets/js/collection-detail.mjs',root),'utf8');
  assert.match(file,/navigator.clipboard.writeText/);assert.match(file,/integrationRequirements/);
 });
+test('Creator Utility Lab launches stay additive to the 15 source collection entries',async()=>{
+ const ids=new Set();
+ for(const groupId of ['creator-economy-products','strange-little-tools']){
+  const catalog=await load(`data/collections/${groupId}.json`);
+  for(const item of catalog.entries){
+   ids.add(item.id);
+   assert.equal(item.collectionId,groupId);
+   assert.equal(item.status,'concept');
+   assert.equal(item.demoPath,null);
+   assert.match(item.productionUrl,/^https:\/\//);
+   assert.equal(item.productionDeployment.status,'verified');
+   assert.match(item.productionDeployment.commitSha,/^[a-f0-9]{40}$/);
+  }
+ }
+ assert.equal(ids.size,15);
+ const renderer=await readFile(new URL('assets/js/collection-detail.mjs',root),'utf8');
+ assert.match(renderer,/Launch deployed utility/);
+ assert.match(renderer,/launch\.href=item\.productionUrl/);
+});
 test('missed-call recovery triages urgency and generates draft without sending',()=>{
  const urgent=missedCallWorkflow({caller:'Avery',service:'Commercial repairs',missedMinutes:80,urgency:'urgent'});
  assert.equal(urgent.metrics[0][1],'Immediate');

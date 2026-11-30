@@ -19,6 +19,7 @@ function show(item){
  itemList(inspector,'Safeguards',item.safety);
  const actions=make('div','calc-actions');
  if(item.demoPath){const a=make('a','primary','Launch working prototype ↗');a.href=item.demoPath;actions.append(a)}
+ if(item.productionUrl){const a=make('a','primary','Launch deployed utility ↗');a.href=item.productionUrl;a.target='_blank';a.rel='noopener noreferrer';actions.append(a)}
  const copy=make('button','','Copy complete specification');copy.type='button';
  copy.addEventListener('click',async()=>{const txt=JSON.stringify(item,null,2);try{await navigator.clipboard.writeText(txt);copy.textContent='Copied specification'}catch{copy.textContent='Clipboard unavailable; use browser selection instead'}});
  actions.append(copy);inspector.append(actions);
@@ -31,10 +32,13 @@ function filter(){
  const results=$('cards');results.replaceChildren();
  const current=matches.find(e=>e.id===selected)||matches[0];selected=current?.id||'';
  for(const item of matches){
+  const entry=make('article','idea-entry');
   const button=make('button','item idea-card');button.type='button';button.classList.toggle('is-selected',item.id===selected);button.setAttribute('aria-pressed',String(item.id===selected));
   button.append(make('span','tag',item.status==='functional-prototype'?'Working tool':'Concept / implementation spec'),make('strong','',item.title),make('p','',item.description),make('span','note',item.productType+' · '+item.monetization.length+' revenue paths'));
   button.addEventListener('click',()=>{selected=item.id;filter();const u=new URL(location.href);u.searchParams.set('idea',selected);history.replaceState(null,'',u.pathname+u.search);if(matchMedia('(max-width:900px)').matches)$('inspector').scrollIntoView({behavior:'smooth',block:'start'})});
-  results.append(button)
+  entry.append(button);
+  if(item.productionUrl){const launch=make('a','idea-launch','Launch deployed utility ↗');launch.href=item.productionUrl;launch.target='_blank';launch.rel='noopener noreferrer';entry.append(launch)}
+  results.append(entry)
  }
  if(!matches.length)results.append(make('p','empty','No matching ideas. Change the search or status filter.'));
  show(current);
