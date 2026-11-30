@@ -44,7 +44,11 @@ A browsable portfolio, source library, product-idea collection and reusable buil
 ## Operator documents
 
 - [Current execution queue](docs/collection-expansion-execution-queue.md)
-- [Maintenance exceptions](docs/automated-asset-maintenance-report.md)
+- [Maintenance exceptions and priorities](docs/automated-asset-maintenance-report.md)
+- [Maintenance runner](scripts/automated-asset-maintenance.mjs)
+- [Source route resolution and overlay contract](data/asset-route-resolution.json)
+- [Collection count registry](data/collections-registry.json)
+- [Collection browser acceptance](scripts/smoke-collections.mjs)
 - [Issue reconciliation](docs/portfolio-issue-reconciliation.md)
 - [Catalog and importer guide](docs/catalog-and-imports.md)
 - [Registry preservation policy](docs/registry-update-workflow.md)
@@ -52,3 +56,31 @@ A browsable portfolio, source library, product-idea collection and reusable buil
 ## Release policy
 
 Prefer additive metadata, production-branch deployments, small truthful readiness labels and focused regression tests. Never claim active lender, CRM, payment, AI or MCP integrations without verified provider contracts and runtime configuration. The repository may contain archived exports, partial apps and incomplete dependencies; preserve them for source review rather than forcing static conversion.
+
+## Current maintenance and registry checks
+
+The latest historical maintenance report documents 100 exceptions from 2026-11-26. It is **not a live failure count**. The five malformed external HTTPS paths are corrected in the catalog using a non-destructive overlay; actual URL uptime requires separate validation. The 2026-11-30 consolidation is [PR #136](https://github.com/JFeimster/flash-ui-portfolio/pull/136).
+
+```bash
+node scripts/automated-asset-maintenance.mjs --check
+node scripts/generate-maintenance-queue.mjs --check
+node scripts/sync-collections-registry.mjs --check
+node --test tests/eight-file-reconciliation.test.mjs
+```
+
+**Runner safety:** The general maintenance command is read-only, works without Windows Downloads paths, and never imports archives. The retired Batch 42 recovery path requires `--apply`, an explicit allowed branch, and all three source input paths. The collection-sync command checks computed counts by default; `--write` only updates cached counts/status in the existing registry.
+
+## Eight existing files covered by the reconciliation
+
+| Existing file | Responsibility |
+| --- | --- |
+| `docs/collection-expansion-execution-queue.md` | Current queue, completed releases, outstanding issues |
+| `docs/automated-asset-maintenance-report.md` | Dated evidence, prioritized exceptions, overlay effect |
+| `data/asset-route-resolution.json` | Historical route evidence plus separate effective-navigation contract |
+| `scripts/automated-asset-maintenance.mjs` | Safe inspection/verification vs. explicit archived recovery |
+| `data/collections-registry.json` | Cached, source-validated collection and working-tool counts |
+| `scripts/smoke-collections.mjs` | Browser checks against collection JSON sources |
+| `README.md` | Current source and operator instructions |
+| `docs/catalog-and-imports.md` | Accurate current migration/import guidance, historic details separated |
+
+No canonical `data/site-registry.json`, theme-master or original `/sites/` changes are necessary.

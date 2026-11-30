@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Resumable Batch 43–47 maintenance runner. All archive applies go through the safe transactional importer. */
+/* Portfolio OS maintenance: safe read-only verification by default; archived Batch 43–47 mutation only by explicit pinned apply. */
 import fs from 'node:fs';
 import { createReadStream } from 'node:fs';
 import path from 'node:path';
@@ -12,10 +12,31 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const option = name => { const i = args.indexOf(`--${name}`); return i < 0 ? args.find(x => x.startsWith(`--${name}=`))?.slice(name.length + 3) : args[i + 1]; };
 const apply = args.includes('--apply');
-if (!apply) throw new Error('This maintenance run mutates additive catalogs and preview metadata. Re-run with --apply after confirming the branch and inputs.');
-const batchResultsPath = path.resolve(option('batch42-results') || path.join(process.env.USERPROFILE || '', 'Downloads/flash-ui-batch42/batch-42-results.json'));
-const batchManifestPath = path.resolve(option('batch42-manifest') || path.join(process.env.USERPROFILE || '', 'Downloads/flash-ui-batch42/flash-ui-static-dry-run.csv'));
-const frameworkCsvPath = path.resolve(option('framework-review') || path.join(process.env.USERPROFILE || '', 'Downloads/flash-ui-framework-review.csv'));
+if (args.includes('--help') || args.includes('-h')) {
+  console.log('Read-only: node scripts/automated-asset-maintenance.mjs --check [--json]\\nHistorical mutating recovery: --apply --approved-branch=<branch> --batch42-results=<path> --batch42-manifest=<path> --framework-review=<path>\\nDefault mode is a non-mutating check; old Batch 42 archives never import without explicit apply and pinned input files.');
+  process.exit(0);
+}
+if (!apply) {
+  const report = JSON.parse(fs.readFileSync(path.join(root, 'data/automated-asset-maintenance-report.json'), 'utf8'));
+  const triage = JSON.parse(fs.readFileSync(path.join(root, 'data/maintenance-action-queue.json'), 'utf8'));
+  const resolution = JSON.parse(fs.readFileSync(path.join(root, 'data/asset-route-resolution.json'), 'utf8'));
+  const overlays = JSON.parse(fs.readFileSync(path.join(root, 'data/asset-route-overrides.json'), 'utf8'));
+  const expected = (report.preview?.failures?.length || 0) + (report.routeResolution?.unresolvedEntries?.length || 0) + (report.deferredArchives?.length || 0) + (report.framework?.unresolved?.length || 0);
+  if (report.unresolvedExceptionCount !== expected || triage.count !== expected || triage.items?.length !== expected) throw new Error('Recorded maintenance exceptions and triage are inconsistent.');
+  if (triage.sourceGeneratedAt !== report.generatedAt) throw new Error('Maintenance queue was derived from a different report.');
+  const exact = overlays.entries?.filter(item => item.kind === 'external-link' && item.verification === 'syntax-only' && resolution.entries?.some(row => row.slug === item.slug && row.originalPath === item.sourceOriginalPath && row.resolutionStatus === 'unresolved' && !row.resolvedPath));
+  if (exact?.length !== overlays.entries?.length || exact.length !== 5) throw new Error('External URL overrides are not backed by exact original unresolved paths.');
+  const snapshot = { mode: 'read-only', reportGeneratedAt: report.generatedAt, historicalExceptions: expected, groups: triage.summary, externalNavigationOverrides: exact.length, baselineRouteSummary: resolution.summary, effectiveNavigation: resolution.additiveNavigationOverlay?.effectiveCatalogNavigation || null, warnings: ['Historical observations do not establish current failures', 'External destination uptime is not verified', 'No archives, registries, or source assets were changed'] };
+  if (args.includes('--json')) console.log(JSON.stringify(snapshot, null, 2));
+  else console.log('Maintenance check passed: ' + expected + ' historic observations, ' + exact.length + ' source-backed external navigation overrides. No files written.');
+  process.exit(0);
+}
+for (const name of ['approved-branch', 'batch42-results', 'batch42-manifest', 'framework-review']) {
+  if (!option(name)) throw new Error('Historical apply requires explicit --' + name + '=...; no implicit Downloads paths or branches.');
+}
+const batchResultsPath = path.resolve(option('batch42-results'));
+const batchManifestPath = path.resolve(option('batch42-manifest'));
+const frameworkCsvPath = path.resolve(option('framework-review'));
 const reportPath = path.join(root, 'data/automated-asset-maintenance-report.json');
 const summaryPath = path.join(root, 'docs/automated-asset-maintenance-report.md');
 const protectedHashes = {
@@ -23,7 +44,7 @@ const protectedHashes = {
   'data/transferable-design-themes.json': '7b15a1ff22e02ccb2918559cbedcb2533f82de527d9109a2796f8435b72a2496'
 };
 const branch = spawnSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' }).stdout.trim();
-if (apply && branch !== 'batch-43-47-automated-maintenance') throw new Error(`Apply requires the maintenance branch; current branch is ${branch}`);
+if (apply && (!/^batch-[0-9]+(?:-[0-9]+)?-[a-z0-9-]+$/.test(branch) || option('approved-branch') !== branch)) throw new Error(`Apply requires a real batch branch matching the explicit --approved-branch; current branch is ${branch}`);
 for (const input of [batchResultsPath, batchManifestPath, frameworkCsvPath]) if (!fs.existsSync(input)) throw new Error(`Required maintenance input is missing: ${path.basename(input)}`);
 
 const readJson = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8').replace(/^\uFEFF/, ''));
