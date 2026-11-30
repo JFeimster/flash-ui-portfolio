@@ -40,6 +40,7 @@ const approvedFile='data/batch-19c-approved-imports.json';
 const showcaseFile='data/asset-showcase.json';
 const contractFile='data/variant-route-contracts.json';
 const routeFile='data/asset-route-resolution.json';
+const packageFile='data/asset-packages.json';
 const previewFile='data/asset-previews.json';
 const sourceSets=['data/site-registry.json','data/site-registry-static-extractions.json',approvedFile];
 const themeMaster=read('data/transferable-design-themes.json',{themes:[]});
@@ -138,6 +139,21 @@ function duplicateEvidence(id, manifest, fp, inventory) {
  for(const row of inventory.external){if(repo&&url(row.repository_url||row.repositoryUrl)===repo)add('repository','data/project-links.json',repo,row.id);if(production&&url(row.production_url||row.productionUrl)===production)add('production','data/project-links.json',production,row.id);}
  return matches;
 }
+function relatedProjects(files, records, approved) {
+ if(!files.length)return [];
+ const incoming=new Map(files.map(file=>[file.path,file.sha256]));
+ const candidates=[];
+ for(const record of approved.entries||[]){
+  if(!record.slug||!record.path||!fs.existsSync(path.join(root,record.path)))continue;
+  let existing;try{existing=filesUnder(path.join(root,record.path));}catch{continue;}
+  const shared=existing.filter(file=>incoming.has(file.path));
+  const same=shared.filter(file=>incoming.get(file.path)===file.sha256);
+  const union=new Set([...incoming.keys(),...existing.map(file=>file.path)]);
+  const pathOverlap=shared.length/Math.max(1,union.size),contentOverlap=same.length/Math.max(1,union.size);
+  if(shared.length>=3&&pathOverlap>=0.45&&contentOverlap>=0.35)candidates.push({projectId:record.slug,route:record.livePath||`/sites/${record.slug}/`,sharedFiles:shared.length,matchingFiles:same.length,pathOverlap:Number(pathOverlap.toFixed(2)),contentOverlap:Number(contentOverlap.toFixed(2)),evidence:'relative file paths and SHA-256 content'});
+ }
+ return candidates.sort((a,b)=>b.contentOverlap-a.contentOverlap||a.projectId.localeCompare(b.projectId)).slice(0,5);
+}
 function catalogFrom(manifest,themeIds,variants,fp,previous={}) {
  const input={...manifest.catalog,...Object.fromEntries(catalogFields.filter(k=>manifest[k]!==undefined).map(k=>[k,manifest[k]]))};
  const catalog={...previous,...input,schemaVersion:2};
@@ -210,6 +226,7 @@ async function importOne(sourceInput,manifestInput,slugInput,bulk=false) {
   const entries=[...(hasEntry?[entry]:[]),...variants.map(v=>path.join(base,v.folder,'index.html'))];
   const validation=base?validateEntries(base,entries):{missing:[],checked:[]};
   const evidence=inventory(),matches=duplicateEvidence(id,project,fp,evidence),approved=read(approvedFile,{version:1,entries:[]});
+  const related=relatedProjects(files,evidence.records,approved);
   const same=approved.entries.find(x=>x.slug===id&&x.sourceFingerprint===fp&&fp);
   const prior=evidence.showcase.projects?.[id]||{};
   const nextCatalog=catalogFrom(project,allThemeIds,variants,fp,prior.catalog);
@@ -225,16 +242,24 @@ async function importOne(sourceInput,manifestInput,slugInput,bulk=false) {
   if(themeSuggestions.length)warnings.push('Unrecognized theme IDs require review');
   if(validation.missing.length)warnings.push('Missing relative dependencies: '+validation.missing.join('; '));
   const identityMatches=matches.filter(x=>x.owner!==id&&['repository','production','fingerprint'].includes(x.kind));
-  if((mode==='static'||mode==='grouped')&&matches.length&&!same)warnings.push('Existing identity, route, source, repository, production URL, or fingerprint collision');
+  const exactMatch=matches.find(x=>x.kind==='fingerprint'&&x.owner!==id);
+  const relatedToOther=related.filter(x=>x.projectId!==id);
+  if((mode==='static'||mode==='grouped')&&matches.some(x=>x.kind!=='fingerprint')&&!same)warnings.push('Existing identity, route, source, repository, or production URL collision');
+  if((mode==='static'||mode==='grouped')&&exactMatch&&!same)warnings.push('Exact source duplicate already registered as '+exactMatch.owner);
   if(identityMatches.length&&!same)warnings.push('Duplicate source identity requires review');
   const destRel=`sites/${id}`,dest=path.join(root,destRel);
   if((mode==='static'||mode==='grouped')&&fs.existsSync(dest)&&!same)warnings.push('Destination exists; refusing overwrite');
   const record={title:project.name||project.title||id.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),slug:id,category:project.category||'Imported Static Sites',type:mode==='grouped'?'group-hub':'static-site',status:'portfolio-site',source:staged.archiveSha256?'source-archive:'+path.basename(source):'source-directory:'+source,path:destRel,livePath:`/sites/${id}/`,hasIndex:true,variantNumbers:variants.map(v=>v.number),sourceFingerprint:fp,entrySha256:hasEntry?sha(entry):null,archiveSha256:staged.archiveSha256,files:files.map(f=>f.path),repositoryUrl:project.repositoryUrl||project.repository||null,productionUrl:project.productionUrl||null};
+  const packageRoutes=mode==='grouped'?variants.map(v=>v.path):[record.livePath];
   const previewData=read(previewFile,{projects:{}}),existingPreview=previewData.projects?.[id]||Object.values(previewData.projects||{}).find(x=>x.target===record.livePath);
   const idempotent=Boolean(same&&(catalogUnchanged||!Object.keys(project).length))||((mode==='existing'||mode==='external'||mode==='tool')&&catalogUnchanged);
   const changes=[];
-  if(!idempotent&&!warnings.length){if((mode==='static'||mode==='grouped')&&!same){changes.push({action:'add',path:destRel},{action:'update',path:approvedFile},{action:'regenerate',path:routeFile});if(mode==='grouped')changes.push({action:'update',path:contractFile});}changes.push({action:'update',path:showcaseFile});}
-  const report={mode:apply?'apply':'dry-run',source,projectId:id,classification:mode,duplicateStatus:idempotent?'already-imported':matches.length?'related-or-collision':'new',duplicateEvidence:matches,sourceFingerprint:fp,archiveSha256:staged.archiveSha256,entrySha256:record.entrySha256,filesAdded:mode==='static'||mode==='grouped'?files.length:0,existingFilesReused:mode==='existing'?files.length:0,variants,themeIds:allThemeIds,themeSuggestions,previewStatus:existingPreview?'existing':'missing',targetRoutes:mode==='external'?[project.productionUrl]:[record.livePath,...variants.map(v=>v.path)],missingRelativeAssets:validation.missing,warnings,filesystemChanges:changes,validation:{sourceFiles:files.length,checkedEntrypoints:validation.checked,sourceManifest:fp,entrypoint:Boolean(hasEntry)},catalog:nextCatalog};
+  if(!idempotent&&!warnings.length){if((mode==='static'||mode==='grouped')&&!same){changes.push({action:'add',path:destRel},{action:'update',path:approvedFile},{action:'regenerate',path:routeFile},{action:'regenerate',path:packageFile});if(mode==='grouped')changes.push({action:'update',path:contractFile});}changes.push({action:'update',path:showcaseFile});}
+  const sourceKind=mode==='static'?'static-site':mode==='grouped'?'grouped-variants':mode==='framework'?'standalone-application':mode==='review'?'unsupported-source':mode;
+  const blockers=[...warnings];
+  const nextAction=exactMatch?`Exact duplicate of ${exactMatch.owner}; reuse its existing route instead of applying again.`:blockers.length?'Resolve the listed blocker(s), then rerun the dry run.':idempotent?'Open the registered project and continue with Asset Reuse.':relatedToOther.length?`Potential variation of ${relatedToOther.map(x=>x.projectId).join(', ')}; review the shared-file evidence, then rerun with --apply only if it is a meaningful separate project.`:mode==='static'||mode==='grouped'?'Review the proposed files and route, then rerun with --apply.':'Review the source and classification; no files will be added automatically.';
+  const duplicateStatus=idempotent?'already-imported':exactMatch?'exact-duplicate':matches.length?'identity-conflict':relatedToOther.length?'potential-variant':'new';
+  const report={mode:apply?'apply':'dry-run',source,projectId:id,projectStatus:idempotent?'existing project':'new project',classification:mode,sourceKind,duplicateStatus,duplicateEvidence:matches,relatedEvidence:relatedToOther,sourceFingerprint:fp,sourceProvenance:{archive:source&&staged.archiveSha256?path.basename(source):null,archiveSha256:staged.archiveSha256,files:files.length},destination:destRel,proposedRoute:record.livePath,entrypoint:hasEntry?'index.html':'missing',dependencyStatus:validation.missing.length?'missing relative dependencies':validation.checked.length?'local entrypoints checked':'not checked',recommendedNextAction:nextAction,blockers,archiveSha256:staged.archiveSha256,entrySha256:record.entrySha256,filesAdded:mode==='static'||mode==='grouped'?files.length:0,existingFilesReused:mode==='existing'?files.length:0,variants,themeIds:allThemeIds,themeSuggestions,previewStatus:existingPreview?'existing':'missing',targetRoutes:mode==='external'?[project.productionUrl]:[record.livePath,...variants.map(v=>v.path)],missingRelativeAssets:validation.missing,warnings,filesystemChanges:changes,validation:{sourceFiles:files.length,checkedEntrypoints:validation.checked,sourceManifest:fp,entrypoint:Boolean(hasEntry)},catalog:nextCatalog};
   if(apply&&!idempotent){
    if(warnings.length)throw Error('Import blocked: '+warnings.join('; '));
    if((mode==='static'||mode==='grouped')&&!same){
@@ -248,16 +273,24 @@ async function importOne(sourceInput,manifestInput,slugInput,bulk=false) {
     const showcase=structuredClone(evidence.showcase);showcase.projects||={};showcase.projects[id]={...prior,title:record.title,description:project.description||prior.description||'',catalog:nextCatalog};
     writes.push([path.join(root,showcaseFile),showcase]);
     // The route generator owns the derived route file. Snapshot it as part of this transaction.
-    const routeAbs=path.join(root,routeFile),before=fs.existsSync(routeAbs)?bytes(routeAbs):null;
+    const routeAbs=path.join(root,routeFile),routeBefore=fs.existsSync(routeAbs)?bytes(routeAbs):null;
+    const packageAbs=path.join(root,packageFile),packageBefore=fs.existsSync(packageAbs)?bytes(packageAbs):null;
     try{
      saveTransaction(writes,dest,base,()=>{
       execFileSync('pwsh',['-NoProfile','-File',path.join(scriptRoot,'scripts/generate-route-resolution.ps1'),'-RepoRoot',root],{cwd:root,stdio:'pipe'});
       const generated=read(routeFile,{entries:[]});
       if(!generated.entries.some(x=>x.resolvedPath===record.livePath&&x.resolutionStatus==='resolved'))throw Error('Generated route missing');
       for(const variant of variants)if(!generated.entries.some(x=>x.resolvedPath===variant.path&&x.resolutionStatus==='resolved'))throw Error('Generated variant route missing: '+variant.path);
+      execFileSync(process.execPath,[path.join(scriptRoot,'scripts/build-asset-packages.mjs'),`--repo-root=${root}`],{cwd:root,stdio:'pipe'});
+      const packages=read(packageFile,{entries:{},review:{}});
+      for(const route of packageRoutes)if(!packages.entries?.[route]&&!packages.review?.[route])throw Error('Asset package eligibility was not recorded: '+route);
      });
-    }catch(e){if(before===null)fs.rmSync(routeAbs,{force:true});else fs.writeFileSync(routeAbs,before);throw e;}
+    }catch(e){if(routeBefore===null)fs.rmSync(routeAbs,{force:true});else fs.writeFileSync(routeAbs,routeBefore);if(packageBefore===null)fs.rmSync(packageAbs,{force:true});else fs.writeFileSync(packageAbs,packageBefore);throw e;}
     report.validation.route='resolved';
+    const packages=read(packageFile,{entries:{},review:{}}),packageEntry=packageRoutes.some(route=>Boolean(packages.entries?.[route]));
+    report.reuseEligibility=packageEntry?'complete static package; existing reuse/build workflows available':packages.review?.[record.livePath]?.reason||'review-only; no verified static package';
+    report.validation.assetPackage=packageEntry?'eligible':'review-only';
+    report.recommendedNextAction=packageEntry?`Open ${record.livePath}, then continue to Asset Reuse or Asset-to-Product.`:'Open the registered project and inspect the package review reason before reuse.';
    }else{
     const showcase=structuredClone(evidence.showcase);showcase.projects||={};showcase.projects[id]={...prior,title:prior.title||record.title,description:project.description||prior.description||'',catalog:nextCatalog};
     saveTransaction([[path.join(root,showcaseFile),showcase]]);

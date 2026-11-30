@@ -18,4 +18,8 @@ test('19c triage retains every original candidate without automatic promotion',(
  assert.equal(a.candidates.length,b.candidates.length);
  assert.equal(b.candidates.filter(x=>x.eligibleForAutomaticStaticImport).length,a.summary.imported);
  assert.equal(b.candidates.filter(x=>x.disposition==='standalone-app-audit').length,a.summary['standalone application']);
+ const actual=Object.fromEntries([...new Set(a.candidates.map(x=>x.status))].map(status=>[status,a.candidates.filter(x=>x.status===status).length]));
+ assert.deepEqual(b.summary,actual);
+ assert.equal(b.candidates.filter(x=>x.disposition==='manual-source-compatibility-review').length,actual['needs classification']);
+ assert.ok(b.candidates.every(x=>x.eligibleForAutomaticStaticImport===false||['preserve-existing','approved-import'].includes(x.disposition)));
 });

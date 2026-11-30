@@ -24,9 +24,31 @@ test('static directory plans exact route and fingerprints without writing',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'flash-intake space '));
  try {fs.writeFileSync(path.join(dir,'index.html'),'<html><body>Fixture</body></html>');const result=run([`--source=${dir}`,'--slug=test-safe-import','--dry-run']);assert.equal(result.status,0,result.stderr);const report=JSON.parse(result.stdout);assert.equal(report.classification,'static');assert.equal(report.targetRoutes[0],'/sites/test-safe-import/');assert.equal(report.filesystemChanges[0].path,'sites/test-safe-import');assert.ok(report.entrySha256);assert.equal(fs.existsSync(path.join(root,'sites/test-safe-import')),false);}finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+test('intake report separates new, existing, exact duplicate, unsupported and conflict outcomes',()=>{
+ const temp=isolated(),source=path.join(temp,'new-project');fs.mkdirSync(source);
+ try{
+  fs.writeFileSync(path.join(source,'index.html'),'<html><body>New</body></html>');
+  let result=run([`--repo-root=${temp}`,`--source=${source}`,'--slug=new-project']);
+  assert.equal(result.status,0,result.stderr);let report=JSON.parse(result.stdout);
+  assert.equal(report.projectStatus,'new project');assert.equal(report.sourceKind,'static-site');assert.equal(report.destination,'sites/new-project');assert.equal(report.proposedRoute,'/sites/new-project/');assert.equal(report.entrypoint,'index.html');assert.match(report.recommendedNextAction,/--apply/);
+  result=run([`--repo-root=${temp}`,`--source=${source}`,'--slug=new-project','--apply']);assert.equal(result.status,0,result.stderr);
+  report=JSON.parse(run([`--repo-root=${temp}`,`--source=${source}`,'--slug=new-project']).stdout);
+  assert.equal(report.projectStatus,'existing project');assert.equal(report.duplicateStatus,'already-imported');
+  report=JSON.parse(run([`--repo-root=${temp}`,`--source=${source}`,'--slug=renamed-copy']).stdout);
+  assert.equal(report.duplicateStatus,'exact-duplicate');assert.match(report.recommendedNextAction,/reuse its existing route/);
+  result=run([`--repo-root=${temp}`,`--source=${source}`,'--slug=renamed-copy','--apply']);assert.notEqual(result.status,0);assert.match(result.stderr,/Exact source duplicate/);
+  const unsupported=path.join(temp,'unsupported');fs.mkdirSync(unsupported);fs.writeFileSync(path.join(unsupported,'README.md'),'No web entrypoint');
+  report=JSON.parse(run([`--repo-root=${temp}`,`--source=${unsupported}`,'--slug=unsupported']).stdout);
+  assert.equal(report.sourceKind,'unsupported-source');assert.equal(report.entrypoint,'missing');assert.ok(report.blockers.length);
+  const conflict=path.join(temp,'sites/conflict-fixture');fs.mkdirSync(conflict);fs.writeFileSync(path.join(conflict,'index.html'),'keep');
+  fs.mkdirSync(path.join(temp,'source-conflict'));fs.writeFileSync(path.join(temp,'source-conflict/index.html'),'<html>candidate</html>');
+  result=run([`--repo-root=${temp}`,`--source=${path.join(temp,'source-conflict')}`,'--slug=conflict-fixture','--apply']);
+  assert.notEqual(result.status,0);assert.match(result.stderr,/Destination exists; refusing overwrite/);assert.equal(fs.readFileSync(path.join(conflict,'index.html'),'utf8'),'keep');
+ }finally{fs.rmSync(temp,{recursive:true,force:true});}
+});
 test('missing relative assets and framework source require review',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'flash-intake-'));
- try {fs.writeFileSync(path.join(dir,'index.html'),'<html><body><script src="missing.js"></script></body></html>');let result=JSON.parse(run([`--source=${dir}`,'--slug=test-missing']).stdout);assert.ok(result.missingRelativeAssets.includes('missing.js'));fs.writeFileSync(path.join(dir,'package.json'),JSON.stringify({dependencies:{next:'1'}}));result=JSON.parse(run([`--source=${dir}`,'--slug=test-framework']).stdout);assert.equal(result.classification,'framework');assert.ok(result.warnings.length);}finally{fs.rmSync(dir,{recursive:true,force:true});}
+ try {fs.writeFileSync(path.join(dir,'index.html'),'<html><body><script src="missing.js"></script></body></html>');let result=JSON.parse(run([`--source=${dir}`,'--slug=test-missing']).stdout);assert.ok(result.missingRelativeAssets.includes('missing.js'));fs.writeFileSync(path.join(dir,'package.json'),JSON.stringify({dependencies:{next:'1'}}));result=JSON.parse(run([`--source=${dir}`,'--slug=test-framework']).stdout);assert.equal(result.classification,'framework');assert.equal(result.sourceKind,'standalone-application');assert.ok(result.warnings.length);}finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('dependency validation accepts local directory entrypoints and ignores CSS fragments and template tokens',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'flash-intake-refs-'));
@@ -58,6 +80,10 @@ test('static apply is idempotent and changes only isolated workspace',()=>{
   let result=run(args);assert.equal(result.status,0,result.stderr);
   const report=JSON.parse(result.stdout);assert.equal(report.validation.route,'resolved');
   assert.equal(fs.existsSync(path.join(temp,'sites/isolated-fixture/index.html')),true);
+  const packages=JSON.parse(fs.readFileSync(path.join(temp,'data/asset-packages.json'),'utf8'));
+  assert.ok(packages.entries['/sites/isolated-fixture/']);
+  assert.equal(report.validation.assetPackage,'eligible');
+  assert.match(report.recommendedNextAction,/Asset Reuse or Asset-to-Product/);
   const approved=fs.readFileSync(path.join(temp,'data/batch-19c-approved-imports.json'));
   const routes=fs.readFileSync(path.join(temp,'data/asset-route-resolution.json'));
   result=run(args);assert.equal(result.status,0,result.stderr);
@@ -131,5 +157,15 @@ test('ZIP apply validates and copies a wrapped static project in an isolated wor
   assert.equal(result.status,0,result.stderr);
   const report=JSON.parse(result.stdout);assert.ok(report.archiveSha256);assert.equal(report.missingRelativeAssets.length,0);
   assert.equal(fs.existsSync(path.join(temp,'sites/wrapped-fixture/style.css')),true);
+ }finally{fs.rmSync(temp,{recursive:true,force:true});}
+});
+test('related project variation is reported without blocking a safe additive import',()=>{
+ const temp=isolated(),first=path.join(temp,'first'),variant=path.join(temp,'variant');fs.mkdirSync(first);fs.mkdirSync(variant);
+ try{
+  for(const [folder,body] of [[first,'Original'],[variant,'Revised']]){fs.writeFileSync(path.join(folder,'index.html'),`<html>${body}</html>`);fs.writeFileSync(path.join(folder,'style.css'),'body{color:black}');fs.writeFileSync(path.join(folder,'app.js'),'window.ready=true;');}
+  let result=run([`--repo-root=${temp}`,`--source=${first}`,'--slug=original-project','--apply']);assert.equal(result.status,0,result.stderr);
+  fs.writeFileSync(path.join(variant,'extra.html'),'<p>New page</p>');
+  result=run([`--repo-root=${temp}`,`--source=${variant}`,'--slug=related-variant']);assert.equal(result.status,0,result.stderr);
+  const report=JSON.parse(result.stdout);assert.equal(report.duplicateStatus,'potential-variant');assert.equal(report.relatedEvidence[0].projectId,'original-project');assert.deepEqual(report.blockers,[]);assert.match(report.recommendedNextAction,/--apply/);
  }finally{fs.rmSync(temp,{recursive:true,force:true});}
 });
