@@ -5,6 +5,10 @@
 
 A browsable portfolio, source library, product-idea collection and reusable build workspace for AI Studio and Flash UI prototypes. The operating workflow is **discover → inspect → select sources → customize → package → validate**. A live-looking prototype is not evidence of a connected API, production service or deployable application.
 
+## Current release state
+
+Sequence C (#134), Sequence D (#138), Sequence E (#140), the disabled personal Copilot Beta (#141) and the Fast Release OS (#142) are merged. Copilot stays offline-capable with **`COPILOT_AI_ENABLED=false`** in production; it is not a live AI service. See [current task status](TASKS.md), [release evidence](PROJECT_STATUS.md) and the [deferred integration backlog](https://github.com/JFeimster/flash-ui-portfolio/issues/139).
+
 ## Where to work
 
 | Task | UI |
@@ -85,11 +89,13 @@ node --test tests/eight-file-reconciliation.test.mjs
 
 No canonical `data/site-registry.json`, theme-master or original `/sites/` changes are necessary.
 
-## Sequence E readiness evidence
+## Sequence E publication and capability limits
 
 Sequence E uses the existing Component Vault, Distribution Workspace and ZIP validation path. Three portfolio-authored calculator widgets are independently packageable from `/build/`; their package manifests include local module hashes, setup instructions and clear limits. The twelve imported vault records remain source-reference-only because their redistribution rights and standalone runtime have not been independently established.
 
 The Distribution Workspace has a versioned, browser-local consent fixture for testing form behavior. It validates consent, email and attribution identifiers, rejects duplicates, and explicitly reports that no network delivery, CRM, conversion or attribution integration is connected. A real destination remains an external configuration and authorization requirement.
+
+PR #141 published the personal Creation Copilot controls and offline fallback. Its mocked provider/Redis tests do not verify real OpenAI or Upstash behavior. Issue #139 remains deferred; do not infer live AI from the user interface.
 
 
 ## Fast Release OS
@@ -102,3 +108,5 @@ Codex uses local risk classification and focused tests, then automates branch pu
 - `pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "Release title"`
 
 Route-resolution validation remains automatic for route-contract/source changes. Critical release changes use the manual `Critical Release Gate`; ordinary work does not install browsers or wait on production verification.
+
+The focused operator workflow proposal is under review in [PR #144](https://github.com/JFeimster/flash-ui-portfolio/pull/144); it has not been merged or deployed.

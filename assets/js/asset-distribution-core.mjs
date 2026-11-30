@@ -71,6 +71,15 @@ export async function distributionPackage(config,type,{origin,loadText,entry={}}
 }
 export const DISTRIBUTION_CHANNELS=['standalone-site','wix-embed','lead-magnet','affiliate-tool'];
 const clean=value=>String(value??'').trim();
+export function distributionHandoffUrl(entry,config={},origin='https://flash-ui-portfolio.vercel.app'){
+ const url=new URL('/build/distribute/',origin);url.searchParams.set('asset',entry.previewPath);
+ const values={title:entry.title,brand:config.brand,audience:config.audience,ctaLabel:config.action,value:entry.description,disclosure:config.disclosure};
+ for(const [key,value] of Object.entries(values))if(clean(value))url.searchParams.set(key,clean(value).slice(0,2000));
+ return url.href;
+}
+export function distributionPrefillFromParams(params){
+ const values={};for(const key of ['title','brand','audience','ctaLabel','value','disclosure']){const value=params.get(key);if(value)values[key]=value.slice(0,2000)}return values;
+}
 const label=channel=>({'standalone-site':'Standalone static site','wix-embed':'Wix/hosted iframe embed','lead-magnet':'Lead magnet / qualification','affiliate-tool':'Affiliate or referral distribution'})[channel]||'Unknown';
 export function distributionBrief(entry,config={},origin='https://flash-ui-portfolio.vercel.app'){
  const channel=config.channel||'standalone-site';

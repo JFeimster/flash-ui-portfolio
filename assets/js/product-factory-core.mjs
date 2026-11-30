@@ -4,6 +4,18 @@ const clean=value=>String(value??'').trim();
 const unique=values=>[...new Set(values.map(clean).filter(Boolean))];
 export const BUILD_QUEUE_KEY='flash-ui-product-build-queue:v1';
 export const BUILD_STATUSES=['Idea','Specified','Ready to build','Building','Testing','Ready to deploy','Deployed'];
+export function assetBuildUrl(entry,config={},base='https://flash-ui-portfolio.vercel.app'){
+ const url=new URL('/build/',base);url.searchParams.set('asset',entry.previewPath);
+ const name=clean(config.brand)?`${clean(config.brand)} ${clean(entry.title)}`:clean(entry.title);
+ for(const [key,value] of Object.entries({productName:name,audience:config.audience,purpose:config.action}))if(clean(value))url.searchParams.set(key,clean(value).slice(0,2000));
+ return url.href;
+}
+export function normalizeWorkbenchHandoff(value){
+ if(!value||typeof value!=='object'||value.schemaVersion!=='flash-ui-workbench-build-handoff/v1')return null;
+ const ideaId=clean(value.ideaId),prompt=typeof value.prompt==='string'?value.prompt.trim():'';
+ if(!/^[a-z0-9][a-z0-9._:-]{0,119}$/i.test(ideaId)||!prompt||prompt.length>30000)return null;
+ return {schemaVersion:'flash-ui-workbench-build-handoff/v1',ideaId,prompt,audience:clean(value.audience).slice(0,2000)};
+}
 export const INTEGRATION_CATALOG=[
  {id:'api',name:'API',purpose:'Exchange data with an external service.',auth:'Depends on provider; never embed secret credentials in browser code.',input:'Product request and approved user data',output:'Provider response',status:'Suggested; no endpoint configured.'},
  {id:'mcp',name:'MCP server',purpose:'Expose approved tools or context to an MCP client.',auth:'Client and server authorization must be configured.',input:'Tool arguments and authorized context',output:'Structured tool results',status:'Suggested; no server connection configured.'},

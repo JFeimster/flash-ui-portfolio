@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import {createZip} from '../assets/js/zip-store.mjs';
-import {addBuildQueueItem,BUILD_QUEUE_KEY,BUILD_STATUSES,componentBytes,createBuildConfiguration,generateImplementationPrompt,loadBuildQueue,normalizeBuildQueue,packageEligibility,recommendIntegrations,safeArchivePath,saveBuildQueue,validatePackageFiles} from '../assets/js/product-factory-core.mjs';
+import {addBuildQueueItem,assetBuildUrl,BUILD_QUEUE_KEY,BUILD_STATUSES,componentBytes,createBuildConfiguration,generateImplementationPrompt,loadBuildQueue,normalizeBuildQueue,normalizeWorkbenchHandoff,packageEligibility,recommendIntegrations,safeArchivePath,saveBuildQueue,validatePackageFiles} from '../assets/js/product-factory-core.mjs';
 import {componentPackage,reusableComponent} from '../assets/js/component-vault-core.mjs';
 
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
@@ -36,6 +36,14 @@ test('implementation prompts preserve source references, limitations and integra
  assert.equal(item.specification.implementationStatus,'specification-only');assert.equal(item.specification.integrations[0].required,true);
  assert.match(item.prompt,/Funding reference/);assert.match(item.prompt,/Jester design/);assert.match(item.prompt,/Next\.js/);assert.match(item.prompt,/Catalog metadata only; not connected/);assert.match(item.prompt,/not put credentials in client code/);
  assert.deepEqual(BUILD_STATUSES,['Idea','Specified','Ready to build','Building','Testing','Ready to deploy','Deployed']);
+});
+
+test('asset and Workbench handoffs preserve reviewed context with bounded payloads',()=>{
+ const url=new URL(assetBuildUrl({title:'Runway Planner',previewPath:'/sites/runway/'},{brand:'North Star',audience:'Independent operators',action:'Compare monthly cash scenarios'},'https://example.test'));
+ assert.equal(url.pathname,'/build/');assert.equal(url.searchParams.get('asset'),'/sites/runway/');assert.equal(url.searchParams.get('productName'),'North Star Runway Planner');assert.equal(url.searchParams.get('audience'),'Independent operators');assert.equal(url.searchParams.get('purpose'),'Compare monthly cash scenarios');
+ const handoff=normalizeWorkbenchHandoff({schemaVersion:'flash-ui-workbench-build-handoff/v1',ideaId:'cash-runway',prompt:'Reviewed operator draft',audience:'Small teams'});assert.equal(handoff.ideaId,'cash-runway');assert.equal(handoff.prompt,'Reviewed operator draft');assert.equal(handoff.audience,'Small teams');
+ assert.equal(normalizeWorkbenchHandoff({schemaVersion:'other',ideaId:'cash-runway',prompt:'draft'}),null);assert.equal(normalizeWorkbenchHandoff({schemaVersion:'flash-ui-workbench-build-handoff/v1',ideaId:'cash-runway',prompt:'x'.repeat(30001)}),null);
+ const workbench=read('assets/js/workbench.js'),factory=read('assets/js/product-factory.mjs'),html=read('workbench/index.html'),reuse=read('assets/js/use-asset.mjs');assert.match(workbench,/flash-ui-workbench-build-handoff:v1/);assert.match(workbench,/openProductFactory/);assert.match(factory,/params\.get\('idea'\)/);assert.match(factory,/handoff\.prompt/);assert.match(html,/Continue in Asset-to-Product/);assert.match(reuse,/assetBuildUrl\(entry,config,location\.origin\)/);assert.match(reuse,/distributionHandoffUrl\(entry,config,location\.origin\)/);
 });
 
 test('queue round-trips in replaceable local storage and de-duplicates configs',()=>{

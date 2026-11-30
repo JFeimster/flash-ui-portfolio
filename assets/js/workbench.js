@@ -155,6 +155,13 @@
     $('#downloadDraft').addEventListener('click', () => download(`${idea.slug}-remix.md`, $('#draftText').value));
     $('#resetDraft').addEventListener('click', () => { $('#draftText').value = original; saveDraft(); status('Working draft restored to the original prompt.'); });
     $('#openGenerator').addEventListener('click', () => handoff($('#draftText').value));
+    $('#openProductFactory').addEventListener('click', () => {
+      try {
+        const audience = document.querySelector('[data-remix-field="audience"]')?.value.trim() || '';
+        sessionStorage.setItem('flash-ui-workbench-build-handoff:v1', JSON.stringify({schemaVersion:'flash-ui-workbench-build-handoff/v1',ideaId:id,prompt:$('#draftText').value,audience}));
+        location.href = `/build/?idea=${encodeURIComponent(id)}&handoff=workbench`;
+      } catch { status('This browser could not transfer the draft. Copy it and open Asset-to-Product manually.'); }
+    });
   }
   function renderRecipes() {
     for (const recipe of recipes) {

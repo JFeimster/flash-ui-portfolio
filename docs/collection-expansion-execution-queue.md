@@ -18,9 +18,14 @@ Updated: 2026-11-30. This is the current operator queue, not authorization for o
 - PR #121: Shared collections registry and three business calculators.
 - PR #122: 20 collections, 178 concepts and 17 browser-based functional utilities.
 - PRs #124–#127: Commission Estimator, Catalog v2 and Portfolio OS workspaces.
-- PR #128: Creation Copilot adapter (reported secure; live availability depends on configuration).
+- PR #128: Creation Copilot adapter; its offline path is published. Personal metered controls were later published by PR #141 with AI disabled in production.
 - PRs #129–#130: Asset recovery and canonical smoke repair.
 - PR #131: Asset maintenance; 17 recovered archives, 171 previews, 100 documented exceptions.
+- PR #134: Sequence C Asset-to-Product Factory.
+- PR #138: Sequence D Distribution & Commercialization Factory.
+- PR #140: Sequence E Product Readiness (`714ebb0cee7c18795775318908d0b65504ffd006`).
+- PR #141: disabled personal Creation Copilot Beta (`66d975df8a89c369733d0d2e46e16bd45b3dda81`); production flag remains false.
+- PR #142: Fast Release OS (`31b52d709860e05f1bd9a432ff93f71be455e438`).
 
 ## Completed consolidation — PR #136 (merged, production READY)
 
@@ -78,8 +83,10 @@ node --test tests/eight-file-reconciliation.test.mjs
 
 `--check` does not apply archive imports, overwrite registries or capture paid assets. Only source-backed counts may be refreshed with `node scripts/sync-collections-registry.mjs --write` on an explicitly authorized working branch.
 
-## Sequence E release candidate
+## Current queue — operator workflow refinement
 
-Base: `3d88f67bf0b57a9830c0ed401d1a4cbc672b69e6` (PR #138). The release candidate adds verified Component Vault export records for the three portfolio-owned calculator widgets, a package manifest and local standalone verification path, plus consent-aware browser-local capture behavior in the existing Distribution Workspace. It does not connect a CRM, webhook, affiliate platform or customer lead destination.
+The Sequence E release candidate is complete and merged as PR #140. Sequence D shipped as PR #138; Sequence C shipped as PR #134. PR #141 published the personal Copilot Beta securely disabled, and PR #142 published the Fast Release OS. Use `TASKS.md` and `PROJECT_STATUS.md` for current evidence instead of treating earlier release-candidate text as pending work.
 
-Maintenance evidence remains additive: the historical report is preserved, deferred archives retain their import protections, and ambiguous framework records remain unmatched pending direct identity evidence. Production smoke and final deployment verification are required after the release PR merges.
+The focused Batch 51 operator-workflow changes are in [PR #144](https://github.com/JFeimster/flash-ui-portfolio/pull/144), open for review and not merged. They improve context handoffs among asset reuse, Workbench, Asset-to-Product and Distribution. Current issue acceptance remains tracked on GitHub.
+
+Issue [#139](https://github.com/JFeimster/flash-ui-portfolio/issues/139) is the authoritative **DEFERRED** backlog for OpenAI/Upstash setup, public AI, billing and live lead delivery. It is excluded from the active execution queue and does not block offline workflows. Keep the unresolved #99 live capture/attribution and #100 imported-component rights/runtime requirements open.

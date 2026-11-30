@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
-import {WIDGETS,normalizeDistribution,destinationUrl,attributionUrl,embedCode,widgetDocument,distributionPackage,KIT_TYPES} from '../assets/js/asset-distribution-core.mjs';
+import {WIDGETS,normalizeDistribution,destinationUrl,attributionUrl,embedCode,widgetDocument,distributionHandoffUrl,distributionPrefillFromParams,distributionPackage,KIT_TYPES} from '../assets/js/asset-distribution-core.mjs';
 import {config} from '../assets/js/business-calculator-config.mjs';
 import {readWorkspaceState,writeWorkspaceState} from '../assets/js/portfolio-workspace-core.mjs';
 import {createZip,validateStoredZip} from '../assets/js/zip-store.mjs';
@@ -19,6 +19,13 @@ test('attribution preserves query and fragment, encodes labels and rejects unsaf
  const url=new URL(attributionUrl(c.cta,c));assert.equal(url.searchParams.get('keep'),'1');assert.equal(url.hash,'#next');assert.equal(url.searchParams.get('utm_campaign'),'Launch / trial');assert.equal(url.searchParams.get('partner_id'),c.partner);
  for(const value of ['javascript:alert(1)','data:text/html,test','http://example.com','https://user:pass@example.com','https://localhost','https://example.com?email=private','https://example.com#token=secret'])assert.throws(()=>destinationUrl(value));
  assert.throws(()=>attributionUrl(c.cta,{partner:'person@example.com'}));assert.throws(()=>attributionUrl(c.cta,{affiliate:'abc',affiliateParameter:'access_token'}));
+});
+test('Reuse handoff preselects distribution source and preserves only supported copy fields',async()=>{
+ const url=new URL(distributionHandoffUrl({title:'Cash runway',previewPath:'/sites/cash-runway/',description:'Model monthly cash.'},{brand:'North Star',audience:'Small teams',action:'Review scenarios',disclosure:'Illustrative only.'},origin));
+ assert.equal(url.pathname,'/build/distribute/');assert.equal(url.searchParams.get('asset'),'/sites/cash-runway/');
+ assert.deepEqual(distributionPrefillFromParams(url.searchParams),{title:'Cash runway',brand:'North Star',audience:'Small teams',ctaLabel:'Review scenarios',value:'Model monthly cash.',disclosure:'Illustrative only.'});
+ const hostile=new URLSearchParams('brand=ok&leadDestination=https%3A%2F%2Fexample.com&token=secret');assert.deepEqual(distributionPrefillFromParams(hostile),{brand:'ok'});
+ const module=await fs.readFile(new URL('../assets/js/distribution-workspace.mjs',import.meta.url),'utf8');assert.match(module,/distributionPrefillFromParams\(params\)/);assert.match(module,/fill\(config\);render\(\)/);
 });
 test('HTML output escapes user markup and hosted embed includes external fallback',()=>{
  const html=widgetDocument({...c,title:'</title><script>bad()</script>',copy:'</script><script>bad()</script>'});assert.ok(!html.includes('<script>bad()'));assert.match(html,/\\u003c/);
