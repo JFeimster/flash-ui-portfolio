@@ -20,7 +20,7 @@ Branch `batch-51-operator-workflow-refinement` contains three focused continuity
 - Workbench transfers the selected idea, operator-edited draft and audience into the existing Asset-to-Product factory using a bounded one-time browser handoff.
 - Asset-to-Product accepts an idea ID in its existing URL contract and fills only supported fields; existing authored prompts are retained in the Workbench handoff.
 
-Targeted tests: **21 passed, 0 failed** across `tests/product-factory.test.mjs`, `tests/asset-product-pipeline.test.mjs` and `tests/distribution.test.mjs`. PR [#144](https://github.com/JFeimster/flash-ui-portfolio/pull/144) is open; the selected distribution browser gate is pending. These changes are not merged or deployed.
+Targeted tests: **21 passed, 0 failed** across `tests/product-factory.test.mjs`, `tests/asset-product-pipeline.test.mjs` and `tests/distribution.test.mjs`. PR [#144](https://github.com/JFeimster/flash-ui-portfolio/pull/144) is open. Its selected distribution Critical Release Gate, including browser acceptance, passed in run `46447512625`. These changes are not merged or deployed.
 
 ## Protected data and source limits
 

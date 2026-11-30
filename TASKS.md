@@ -12,7 +12,7 @@ Updated: 2026-11-30. Current status is based on merged PRs and focused evidence.
 
 ## Current work
 
-- `batch-51-operator-workflow-refinement`: PR [#144](https://github.com/JFeimster/flash-ui-portfolio/pull/144) is open for review. It improves asset-to-build context, Workbench-to-build draft transfer, and asset-to-distribution prefill. Targeted unit coverage passes **21/21**. The PR is not merged or deployed.
+- `batch-51-operator-workflow-refinement`: PR [#144](https://github.com/JFeimster/flash-ui-portfolio/pull/144) is open for review. It improves asset-to-build context, Workbench-to-build draft transfer, and asset-to-distribution prefill. Targeted unit coverage passes **21/21**; the selected distribution Critical Release Gate passed (run `46447512625`). The PR is not merged or deployed.
 - Do not duplicate deferred integration work in this queue. Issue [#139](https://github.com/JFeimster/flash-ui-portfolio/issues/139) is the authoritative deferred backlog and remains **DEFERRED**.
 
 ## Open acceptance work
