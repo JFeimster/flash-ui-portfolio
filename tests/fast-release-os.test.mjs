@@ -30,3 +30,10 @@ test('risk classifier returns stable original file identity without mutating its
  assert.deepEqual(classify(files).files,before);
  assert.deepEqual(files,before);
 });
+
+test('shared navigation and catalog renderer are critical release surfaces',()=>{
+ for(const file of ['assets/js/portfolio-nav.mjs','assets/css/portfolio-nav.css','assets/js/app.js']){
+  const r=classify([file]);assert.equal(r.level,'critical',file);assert.equal(r.requiresAction,true,file);
+ }
+ assert.equal(classify(['assets/js/portfolio-nav.mjs']).browserSuite,'portfolio');
+});
