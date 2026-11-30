@@ -4,14 +4,24 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import {createZip} from '../assets/js/zip-store.mjs';
 import {addBuildQueueItem,BUILD_QUEUE_KEY,BUILD_STATUSES,componentBytes,createBuildConfiguration,generateImplementationPrompt,loadBuildQueue,normalizeBuildQueue,packageEligibility,recommendIntegrations,safeArchivePath,saveBuildQueue,validatePackageFiles} from '../assets/js/product-factory-core.mjs';
+import {componentPackage,reusableComponent} from '../assets/js/component-vault-core.mjs';
 
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const vault=JSON.parse(read('data/component-vault.json'));
 
 test('component vault contains source-backed records with current verified hashes',()=>{
- assert.ok(vault.records.length>=8);
- assert.ok(vault.records.every(item=>item.sourcePath.startsWith('sites/')&&item.sourceUrl.startsWith('/sites/')&&item.sourceHash.length===64));
- for(const item of vault.records){const bytes=fs.readFileSync(new URL('../'+item.sourcePath,import.meta.url)),normalized=Buffer.from(bytes.toString('utf8').replace(/\r\n?/g,'\n'),'utf8');assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'),item.sourceHash);assert.match(item.license,/review source project terms/);assert.notEqual(item.readiness,'verified-standalone')}
+ assert.ok(vault.records.length>=15);
+ assert.ok(vault.records.every(item=>(item.sourcePath.startsWith('sites/')||item.sourcePath.startsWith('assets/'))&&(item.sourceUrl.startsWith('/sites/')||item.sourceUrl.startsWith('/assets/'))&&item.sourceHash.length===64));
+ for(const item of vault.records){const bytes=fs.readFileSync(new URL('../'+item.sourcePath,import.meta.url)),normalized=Buffer.from(bytes.toString('utf8').replace(/\r\n?/g,'\n'),'utf8');assert.equal(crypto.createHash('sha256').update(normalized).digest('hex'),item.sourceHash);if(item.readiness==='verified-reusable'){assert.equal(reusableComponent(item),true);assert.match(item.license,/Portfolio-authored/);assert.equal(item.independentlyRunnable,true)}else{assert.match(item.license,/review source project terms/);assert.equal(reusableComponent(item),false)}}
+});
+
+test('verified calculator components export complete source-backed standalone packages',async()=>{
+ const record=vault.records.find(item=>item.id==='flash-ui-portfolio:runway-calculator-widget');assert.ok(record);
+ const load=async source=>fs.readFileSync(new URL('..'+source,import.meta.url),'utf8').replace(/\r\n?/g,'\n');
+ const files=await componentPackage(record,load,{validateFiles:validatePackageFiles});
+ assert.ok(files.some(file=>file.name==='index.html'));assert.ok(files.some(file=>file.name==='lead-capture-core.mjs'));assert.ok(files.some(file=>file.name==='component-manifest.json'));
+ const manifest=JSON.parse(files.find(file=>file.name==='component-manifest.json').bytes);assert.equal(manifest.entryPoint,'index.html');assert.equal(manifest.component.readiness,'verified-reusable');assert.equal(manifest.files.length,record.packageFiles.length+1);
+ await assert.rejects(()=>componentPackage(vault.records.find(item=>item.readiness==='source-reference-only'),load,{validateFiles:validatePackageFiles}),/source-reference-only/);
 });
 
 test('offline integration recommendations match actual requested requirements',()=>{
@@ -39,7 +49,8 @@ test('queue round-trips in replaceable local storage and de-duplicates configs',
 
 test('package eligibility is constrained by verified inputs and ZIP paths are safe',()=>{
  assert.equal(packageEligibility('source-backed-starter',null,[]).eligible,false);
- assert.equal(packageEligibility('source-backed-starter',null,[vault.records[0]]).eligible,true);
+ assert.equal(packageEligibility('source-backed-starter',null,[vault.records.find(item=>item.readiness==='source-reference-only')]).eligible,false);
+ assert.equal(packageEligibility('source-backed-starter',null,[vault.records.find(item=>item.readiness==='verified-reusable')]).eligible,true);
  assert.equal(packageEligibility('runnable-static',{status:'partial prototype',files:[]}).eligible,false);
  assert.equal(packageEligibility('runnable-static',{status:'complete static site',files:[{source:'/sites/a/index.html',name:'index.html'}],missingFiles:[]}).eligible,true);
  for(const path of ['/absolute.txt','../escape.js','components/../../escape.js','C:/secret','assets/.env','keys/id_rsa'])assert.equal(safeArchivePath(path),false,path);
@@ -47,6 +58,8 @@ test('package eligibility is constrained by verified inputs and ZIP paths are sa
  assert.throws(()=>validatePackageFiles([{name:'../escape.js',bytes:'x'}]),/Unsafe/);
  assert.throws(()=>validatePackageFiles([{name:'index.html',bytes:'a'},{name:'index.html',bytes:'b'}]),/Duplicate/);
  assert.throws(()=>validatePackageFiles([{name:'sites/index.html',source:'/private/file',bytes:'x'}]),/Unapproved/);
+ assert.equal(validatePackageFiles([{name:'calculator.mjs',source:'/assets/js/distribution-widget.mjs',bytes:'export const component=true;'}]),true);
+ assert.throws(()=>validatePackageFiles([{name:'component.mjs',source:'/assets/js/private/secret.mjs',bytes:'x'}]),/Unapproved/);
  assert.throws(()=>validatePackageFiles([{name:'src/config.js',bytes:'const api_key = "live-secret-value-123";'}]),/Credential-like/);
  assert.equal(validatePackageFiles([{name:'src/config.js',bytes:'const apiKey = process.env.API_KEY;'}]),true);
 });

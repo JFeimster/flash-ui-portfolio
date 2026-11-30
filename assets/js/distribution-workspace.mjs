@@ -6,6 +6,16 @@ import {normalizeCatalog} from './catalog-core.mjs';
 const $=id=>document.getElementById(id),form=$('settings');let products=[],current=null,activeId='',config={},state=readWorkspaceState();
 const status=text=>$('status').textContent=text;
 const download=(name,data,type='text/plain')=>{const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+function ensureCaptureControls(){
+ $('preview').sandbox.add('allow-forms');
+ if(form.elements.namedItem('captureMode'))return;
+ const destination=$('leadDestination');if(!destination)return;
+ const mode=document.createElement('label');mode.textContent='Capture status';
+ mode.innerHTML+=' <select name="captureMode" id="captureMode"><option value="not-connected">Not connected</option><option value="local-demo">Browser-local consent test</option></select>';
+ const disclosure=document.createElement('label');disclosure.textContent='Disclosure version';
+ disclosure.innerHTML+=' <input name="disclosureVersion" id="disclosureVersion" value="v1" maxlength="120">';
+ destination.closest('label').after(mode,disclosure);
+}
 async function textFile(path){const r=await fetch(path);if(!r.ok)throw Error(`Required source unavailable: ${path}`);return (await r.text()).replace(/\r\n?/g,'\n');}
 function collect(){return normalizeDistribution({...config,...Object.fromEntries(new FormData(form)),asset:current?.route||'',widget:current?.widget||'',buildId:config.buildId||current?.buildId||'',brief:$('brief').value});}
 function populate(){const filter=$('productSearch').value.toLowerCase(),collection=state.collections.find(x=>x.id===$('collection').value);const candidates=products.filter(p=>(!filter||`${p.title} ${p.description||''}`.toLowerCase().includes(filter))&&(!collection||collection.assetIds.some(id=>[p.id,p.route,p.title,...(p.catalogIds||[])].includes(id))));$('product').replaceChildren(...candidates.map(p=>new Option(p.title,p.id)));if(current&&candidates.includes(current))$('product').value=current.id;else selectProduct();}
@@ -17,7 +27,7 @@ function render(){
  const kind=current.widget?'Runnable static package · live local utility':current.buildId?'Concept / specification':current.files?.length?'Source-backed starter · runtime and redistribution rights require review':'Reference-only prototype';
  $('eligibility').textContent=`${kind}. Purpose: ${current.description||'See the product reference'}. Implementation: ${current.widget?'Static HTML + local ES modules':current.framework||'Recorded source only'}. Dependencies: ${current.widget?'No external runtime dependencies':(current.externalDependencies||[]).join(', ')||'Not independently verified'}. Integrations: none verified. Channels: ${current.widget?'embed, standalone, lead magnet, affiliate handoff':'lead magnet and affiliate planning'}.`;
  const links=document.getElementById('sourceLinks');links.replaceChildren();if(current.widget){for(const [label,url] of [['Calculator definitions','/assets/js/business-calculator-config.mjs'],['Loan / runway source','/assets/js/business-calculators-core.mjs'],['Working-capital source','/assets/js/extra-financial-calculators-core.mjs']]){const a=document.createElement('a');a.textContent=label+' ↗ ';a.href=url;a.target='_blank';a.rel='noopener';links.append(a);}}else if(current.sourcePath){links.textContent='Source reference: '+current.sourcePath;} $('preview').hidden=!current.widget;
- $('previewNote').textContent=current.widget?'Actual calculator runtime. Branding and CTA are applied in this preview.':'Reference only: customization is a brief; no working widget is claimed.';
+ $('previewNote').textContent=current.widget?(config.captureMode==='local-demo'?'Actual calculator runtime. Branding, CTA and a browser-local consent test are applied. Test submissions stay in this browser and are not delivered.':'Actual calculator runtime. Branding and CTA are applied in this preview. Capture is not connected.'):'Reference only: customization is a brief; no working widget is claimed.';
  $('external').href=current.route||'/build/';
  for(const o of $('kit').options)o.disabled=!current.widget&&['website-embed','standalone-tool'].includes(o.value);
  if($('kit').selectedOptions[0]?.disabled)$('kit').value='lead-magnet';
@@ -27,13 +37,14 @@ function render(){
   $('embed').value=current.widget?embedCode(config,location.origin):'No validated hosted widget for this source.';
   if(current.widget){$('preview').src=hostedWidget(config,location.origin);$('external').href=$('preview').src;}
   if(!$('brief').value)$('brief').value=commercializationBrief(config,current);
-  status('Configuration updated. No external tracking, forms or CRM activated.');
+  status(config.captureMode==='local-demo'?'Configuration updated. Browser-local consent testing is enabled; no external tracking, form delivery or CRM is activated.':'Configuration updated. No external tracking, forms or CRM activated.');
  }catch(e){$('embed').value='';$('attribution').value='';$('preview').removeAttribute('src');status(e.message);throw e;}
 }
 function savedOptions(){state=readWorkspaceState();$('saved').replaceChildren(new Option('Choose a saved configuration',''),...state.distributions.map(x=>new Option(x.name,x.id)));}
 function restore(c){const normalized=normalizeDistribution(c);current=products.find(x=>normalized.buildId?x.buildId===normalized.buildId:x.route===normalized.asset)||products.find(x=>x.widget&&x.widget===normalized.widget);if(!current)throw Error('The saved source is unavailable; original saved data has been preserved.');$('productSearch').value='';$('collection').value='';populate();$('product').value=current.id;config=normalized;fill(config);render();}
 const action=fn=>async event=>{event?.preventDefault();try{await fn()}catch(e){status(e.message)}};
 async function init(){
+ ensureCaptureControls();
  const packages=JSON.parse(await textFile('/data/asset-packages.json'));
  products=Object.entries(WIDGETS).map(([widget,w])=>({...w,id:`widget:${widget}`,widget,description:w.purpose}));
  products.push(...Object.entries(packages.entries||{}).map(([route,p])=>({...p,route,id:route})),...Object.entries(packages.review||{}).map(([route,p])=>({...p,route,id:route})));

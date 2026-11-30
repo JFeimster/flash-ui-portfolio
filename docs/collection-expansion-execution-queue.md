@@ -77,3 +77,9 @@ node --test tests/eight-file-reconciliation.test.mjs
 ```
 
 `--check` does not apply archive imports, overwrite registries or capture paid assets. Only source-backed counts may be refreshed with `node scripts/sync-collections-registry.mjs --write` on an explicitly authorized working branch.
+
+## Sequence E release candidate
+
+Base: `3d88f67bf0b57a9830c0ed401d1a4cbc672b69e6` (PR #138). The release candidate adds verified Component Vault export records for the three portfolio-owned calculator widgets, a package manifest and local standalone verification path, plus consent-aware browser-local capture behavior in the existing Distribution Workspace. It does not connect a CRM, webhook, affiliate platform or customer lead destination.
+
+Maintenance evidence remains additive: the historical report is preserved, deferred archives retain their import protections, and ambiguous framework records remain unmatched pending direct identity evidence. Production smoke and final deployment verification are required after the release PR merges.

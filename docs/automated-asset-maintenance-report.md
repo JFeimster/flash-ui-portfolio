@@ -148,3 +148,7 @@ The historical multi-phase archive recovery and preview pipeline is deliberately
 ## Preview capture failures
 
 - creator-house-visual-fidelity-site — /sites/creator-house-visual-fidelity-site/: Empty page or missing-page response
+
+## Sequence E follow-up (2026-11-30)
+
+The historic report remains immutable evidence. Sequence E retained all importer limits and left the 12 deferred archives and 70 ambiguous framework associations deferred because no exact source identity evidence was added. The five BizCredit/BizFin override destinations were probed as external HTTPS pages during release preparation; reachability is only an availability observation and does not prove ownership, application functionality or deployment identity. Creator House remains an existing source-backed route pending an isolated current preview-capture result; no replacement image or placeholder route was introduced.

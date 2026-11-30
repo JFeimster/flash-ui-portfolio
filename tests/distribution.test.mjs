@@ -6,6 +6,7 @@ import {WIDGETS,normalizeDistribution,destinationUrl,attributionUrl,embedCode,wi
 import {config} from '../assets/js/business-calculator-config.mjs';
 import {readWorkspaceState,writeWorkspaceState} from '../assets/js/portfolio-workspace-core.mjs';
 import {createZip,validateStoredZip} from '../assets/js/zip-store.mjs';
+import {createLeadEvent,readLocalLeadEvents,submitLocalLeadEvent} from '../assets/js/lead-capture-core.mjs';
 const origin='https://flash-ui-portfolio.vercel.app';
 const c={widget:'loan',title:'Partner calculator',brand:'Test brand',cta:'https://example.com/start?keep=1#next',ctaLabel:'Review options',disclosure:'Illustrative estimate. Partner compensation may apply.',partner:'assigned-test-partner',source:'partner site',campaignName:'Launch / trial',leadDestination:'https://example.com/form',asset:WIDGETS.loan.route};
 const loadText=path=>fs.readFile(new URL('..'+path,import.meta.url),'utf8').then(x=>x.replace(/\r\n?/g,'\n'));
@@ -38,3 +39,15 @@ test('versioned workspace persistence preserves previous curation and configurat
 });
 
 test('ZIP validation rejects changed payload bytes before download',async()=>{const files=[{name:'entry.txt',bytes:'approved'}];await assert.rejects(()=>validateStoredZip(createZip(files),[{name:'entry.txt',bytes:'modified'}]),/do not match/);});
+
+test('browser-local lead capture validates consent, stores no network result and de-duplicates events',()=>{
+ const values=new Map(),storage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value)};
+ assert.throws(()=>createLeadEvent({sourceAssetId:'asset',widgetId:'runway',email:'operator@example.com'}),/Consent/);
+ assert.throws(()=>createLeadEvent({sourceAssetId:'asset',widgetId:'runway',email:'invalid',consent:true}),/valid email/);
+ assert.throws(()=>normalizeDistribution({...c,captureMode:'local-demo',disclosure:''}),/disclosure/);
+ assert.throws(()=>normalizeDistribution({...c,captureMode:'local-demo',disclosureVersion:'invalid version'}),/version/);
+ const event=createLeadEvent({sourceAssetId:'asset',widgetId:'runway',email:'operator@example.com',name:'Operator',consent:true,campaign:'fall'},{id:'lead-1',now:'2026-11-30T00:00:00.000Z'});
+ const accepted=submitLocalLeadEvent(event,storage);assert.equal(accepted.status,'local-demo-recorded-not-delivered');assert.equal(readLocalLeadEvents(storage).length,1);
+ const duplicate=submitLocalLeadEvent(event,storage);assert.equal(duplicate.status,'local-demo-duplicate');assert.equal(readLocalLeadEvents(storage).length,1);
+ assert.throws(()=>submitLocalLeadEvent({...event,destinationIntegrationId:'unconfigured'},storage),/no verified delivery adapter/);
+});
