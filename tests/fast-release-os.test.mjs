@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {classify} from '../scripts/release-risk.mjs';
+
+test('low risk docs do not trigger GitHub Actions or browser installations',()=>{
+ const r=classify(['README.md','docs/example.md']);
+ assert.equal(r.level,'low');assert.equal(r.requiresAction,false);assert.equal(r.browserSuite,'none');
+});
+test('ordinary isolated UI work stays local-first',()=>{
+ const r=classify(['assets/css/ideas.css','ideas/index.html']);
+ assert.equal(r.level,'normal');assert.equal(r.requiresAction,false);
+});
+test('existing PR 141 Copilot API modifications are critical even without workflow edits',()=>{
+ const r=classify(['api/copilot.mjs','assets/js/copilot-api-core.mjs','assets/js/copilot.mjs','tests/copilot-api.test.mjs']);
+ assert.equal(r.level,'critical');assert.equal(r.requiresAction,true);assert.equal(r.browserSuite,'none');
+});
+test('source assets and distribution packaging are not docs-only changes',()=>{
+ assert.equal(classify(['sites/new-asset/index.html']).level,'high');
+ assert.equal(classify(['data/asset-packages.json']).level,'high');
+ assert.equal(classify(['assets/js/distribution-workspace.mjs']).browserSuite,'distribution');
+});
+test('deployment, import, lead capture, workflow and release policy changes require the critical gate',()=>{
+ for(const f of ['vercel.json','scripts/import-asset.mjs','data/site-registry.json','assets/js/lead-capture-core.mjs','.github/workflows/site-generator-smoke.yml','scripts/codex-ship.ps1']){
+  const risk=classify([f]);assert.equal(risk.level,'critical',f);assert.equal(risk.requiresAction,true,f);
+ }
+});
+test('risk classifier returns stable original file identity without mutating its input',()=>{
+ const files=['README.md','api/copilot.mjs'];
+ const before=[...files];
+ assert.deepEqual(classify(files).files,before);
+ assert.deepEqual(files,before);
+});
