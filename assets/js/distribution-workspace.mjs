@@ -1,3 +1,4 @@
+import {setupStudio} from './distribution-studio.mjs';
 import {WIDGETS,KIT_TYPES,normalizeDistribution,attributionUrl,hostedWidget,embedCode,commercializationBrief,distributionPackage,destinationUrl,distributionPrefillFromParams} from './asset-distribution-core.mjs';
 import {readWorkspaceState,writeWorkspaceState} from './portfolio-workspace-core.mjs';
 import {loadBuildQueue,saveBuildQueue,createBuildConfiguration} from './product-factory-core.mjs';
@@ -35,7 +36,7 @@ function render(){
   if(config.leadDestination)destinationUrl(config.leadDestination);
   $('attribution').value=config.cta?attributionUrl(config.cta,config):'CTA destination unconfigured.';
   $('embed').value=current.widget?embedCode(config,location.origin):'No validated hosted widget for this source.';
-  if(current.widget){$('preview').src=hostedWidget(config,location.origin);$('external').href=$('preview').src;}
+  if(current.widget){const next=hostedWidget(config,location.origin);if($('preview').src!==next)$('preview').src=next;$('external').href=next;}
   if(!$('brief').value)$('brief').value=commercializationBrief(config,current);
   status(config.captureMode==='local-demo'?'Configuration updated. Browser-local consent testing is enabled; no external tracking, form delivery or CRM is activated.':'Configuration updated. No external tracking, forms or CRM activated.');
  }catch(e){$('embed').value='';$('attribution').value='';$('preview').removeAttribute('src');status(e.message);throw e;}
@@ -50,7 +51,7 @@ async function init(){
  products.push(...Object.entries(packages.entries||{}).map(([route,p])=>({...p,route,id:route})),...Object.entries(packages.review||{}).map(([route,p])=>({...p,route,id:route})));
  const [routes,showcase,previews,themes,registry,groups,contracts,external]=await Promise.all(['asset-route-resolution.json','asset-showcase.json','asset-previews.json','transferable-design-themes.json','site-registry.json','asset-groups.json','variant-route-contracts.json','external-project-references.json'].map(async name=>JSON.parse(await textFile('/data/'+name))));
  const catalog=normalizeCatalog({routes,showcase,previews,themes,registry:Array.isArray(registry)?registry:[],groups,contracts,external});
- for(const row of catalog){const paths=[row.path,row.previewPath,...(row.members||[]).flatMap(x=>[x.path,x.previewPath])].filter(Boolean);const matches=products.filter(p=>paths.includes(p.route));if(matches.length){for(const p of matches)p.catalogIds=[...(p.catalogIds||[]),row.id];}else products.push({id:row.id,route:row.previewPath||row.path||'',title:row.title,description:row.description,framework:(row.catalog?.architecture||[]).join(', '),catalogIds:[row.id]});}
+ for(const row of catalog){const paths=[row.path,row.previewPath,...(row.members||[]).flatMap(x=>[x.path,x.previewPath])].filter(Boolean);const matches=products.filter(p=>paths.includes(p.route));if(matches.length){for(const p of matches){p.catalogIds=[...(p.catalogIds||[]),row.id];p.category=row.category;p.catalog=row.catalog;}}else products.push({id:row.id,route:row.previewPath||row.path||'',title:row.title,description:row.description,category:row.category,catalog:row.catalog,framework:(row.catalog?.architecture||[]).join(', '),catalogIds:[row.id]});}
  for(const item of loadBuildQueue().items){const s=item.specification;products.push({id:`build:${item.id}`,buildId:item.id,title:`Build: ${s.name}`,description:s.purpose,audience:s.audience,route:s.functionalSource?.url||'',framework:s.framework,distribution:s.distribution,widget:Object.keys(WIDGETS).find(k=>WIDGETS[k].route===s.functionalSource?.url)});}
  for(const c of state.collections)$('collection').add(new Option(c.name,c.id));
  populate();savedOptions();
@@ -77,4 +78,4 @@ async function init(){
  $('importConfig').onclick=()=>$('configFile').click();$('configFile').onchange=action(async()=>{const f=$('configFile').files[0];if(!f)return;if(f.size>100000)throw Error('Campaign file exceeds 100 KB.');const c=JSON.parse(await f.text());if(c.version!==1)throw Error('Unsupported campaign schema.');restore(c);activeId='';status('Imported configuration. Save to retain it.');});
  $('saveBuild').onclick=action(()=>{render();const c=collect(),q=loadBuildQueue();let item=q.items.find(x=>x.id===c.buildId);if(!item){item=createBuildConfiguration({name:c.title||current.title,purpose:c.value||current.description,audience:c.audience,functionalSource:{title:current.title,url:current.route},framework:'Static HTML'});q.items.push(item);}item.specification.distribution=c;item.specification.commercializationBrief=$('brief').value;saveBuildQueue(q);config.buildId=item.id;status('Distribution configuration and editable plan attached to the existing build queue.');});
 }
-init().catch(e=>status(`Distribution workspace could not initialize: ${e.message}`));
+init().then(()=>setupStudio({getProducts:()=>products,getCurrent:()=>current,readWorkspaceState,writeWorkspaceState,selectProduct,populate,restore,fill,collect,render,savedOptions,status,clearActive:()=>{activeId='';}})).catch(e=>status(`Distribution workspace could not initialize: ${e.message}`));
