@@ -87,6 +87,6 @@ node --test tests/eight-file-reconciliation.test.mjs
 
 The Sequence E release candidate is complete and merged as PR #140. Sequence D shipped as PR #138; Sequence C shipped as PR #134. PR #141 published the personal Copilot Beta securely disabled, and PR #142 published the Fast Release OS. Use `TASKS.md` and `PROJECT_STATUS.md` for current evidence instead of treating earlier release-candidate text as pending work.
 
-The focused Batch 51 operator-workflow branch improves context handoffs among asset reuse, Workbench, Asset-to-Product and Distribution. Its changes are local until reviewed and merged. Current issue acceptance remains tracked on GitHub.
+The focused Batch 51 operator-workflow changes are in [PR #144](https://github.com/JFeimster/flash-ui-portfolio/pull/144), open for review and not merged. They improve context handoffs among asset reuse, Workbench, Asset-to-Product and Distribution. Current issue acceptance remains tracked on GitHub.
 
 Issue [#139](https://github.com/JFeimster/flash-ui-portfolio/issues/139) is the authoritative **DEFERRED** backlog for OpenAI/Upstash setup, public AI, billing and live lead delivery. It is excluded from the active execution queue and does not block offline workflows. Keep the unresolved #99 live capture/attribution and #100 imported-component rights/runtime requirements open.

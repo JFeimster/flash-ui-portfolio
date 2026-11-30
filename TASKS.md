@@ -12,7 +12,7 @@ Updated: 2026-11-30. Current status is based on merged PRs and focused evidence.
 
 ## Current work
 
-- `batch-51-operator-workflow-refinement`: focused local changes improve asset-to-build context, Workbench-to-build draft transfer, and asset-to-distribution prefill. New targeted unit coverage passes **21/21**. This branch is not released; its PR is prepared after documentation and risk checks.
+- `batch-51-operator-workflow-refinement`: PR [#144](https://github.com/JFeimster/flash-ui-portfolio/pull/144) is open for review. It improves asset-to-build context, Workbench-to-build draft transfer, and asset-to-distribution prefill. Targeted unit coverage passes **21/21**. The PR is not merged or deployed.
 - Do not duplicate deferred integration work in this queue. Issue [#139](https://github.com/JFeimster/flash-ui-portfolio/issues/139) is the authoritative deferred backlog and remains **DEFERRED**.
 
 ## Open acceptance work

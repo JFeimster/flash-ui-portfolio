@@ -108,3 +108,5 @@ Codex uses local risk classification and focused tests, then automates branch pu
 - `pwsh -NoProfile -File scripts/codex-ship.ps1 -Title "Release title"`
 
 Route-resolution validation remains automatic for route-contract/source changes. Critical release changes use the manual `Critical Release Gate`; ordinary work does not install browsers or wait on production verification.
+
+The focused operator workflow proposal is under review in [PR #144](https://github.com/JFeimster/flash-ui-portfolio/pull/144); it has not been merged or deployed.
