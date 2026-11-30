@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import {WIDGETS,normalizeDistribution,destinationUrl,attributionUrl,embedCode,widgetDocument,distributionPackage,KIT_TYPES} from '../assets/js/asset-distribution-core.mjs';
 import {config} from '../assets/js/business-calculator-config.mjs';
 import {readWorkspaceState,writeWorkspaceState} from '../assets/js/portfolio-workspace-core.mjs';
-import {createZip} from '../assets/js/zip-store.mjs';
+import {createZip,validateStoredZip} from '../assets/js/zip-store.mjs';
 const origin='https://flash-ui-portfolio.vercel.app';
 const c={widget:'loan',title:'Partner calculator',brand:'Test brand',cta:'https://example.com/start?keep=1#next',ctaLabel:'Review options',disclosure:'Illustrative estimate. Partner compensation may apply.',partner:'assigned-test-partner',source:'partner site',campaignName:'Launch / trial',leadDestination:'https://example.com/form',asset:WIDGETS.loan.route};
 const loadText=path=>fs.readFile(new URL('..'+path,import.meta.url),'utf8').then(x=>x.replace(/\r\n?/g,'\n'));
@@ -24,7 +24,7 @@ test('HTML output escapes user markup and hosted embed includes external fallbac
  const embed=embedCode(c,origin);assert.match(embed,/width:100%/);assert.match(embed,/Open calculator in a new tab/);assert.ok(!embed.includes('src="javascript:'));
 });
 test('every distribution kit validates actual contents and complete normalized hashes',async()=>{
- for(const type of KIT_TYPES){const files=await distributionPackage(c,type,{origin,loadText}),manifest=JSON.parse(files.find(x=>x.name==='package-manifest.json').bytes);for(const record of manifest.files){const bytes=files.find(x=>x.name===record.name).bytes;assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),record.sha256);assert.equal(Buffer.byteLength(bytes),record.size);}assert.equal(manifest.files.length,files.length-1);assert.ok(createZip(files).size>500);if(type==='standalone-tool'){assert.ok(files.some(x=>x.name==='index.html'));for(const file of files.filter(x=>x.name.endsWith('.mjs')))for(const [,dep] of file.bytes.matchAll(/from ['"]\.\/([^'"]+)['"]/g))assert.ok(files.some(x=>x.name===dep),dep);}}
+ for(const type of KIT_TYPES){const files=await distributionPackage(c,type,{origin,loadText}),manifest=JSON.parse(files.find(x=>x.name==='package-manifest.json').bytes);for(const record of manifest.files){const bytes=files.find(x=>x.name===record.name).bytes;assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),record.sha256);assert.equal(Buffer.byteLength(bytes),record.size);}assert.equal(manifest.files.length,files.length-1);assert.ok(createZip(files).size>500);await validateStoredZip(createZip(files),files);if(type==='standalone-tool'){assert.ok(files.some(x=>x.name==='index.html'));for(const file of files.filter(x=>x.name.endsWith('.mjs')))for(const [,dep] of file.bytes.matchAll(/from ['"]\.\/([^'"]+)['"]/g))assert.ok(files.some(x=>x.name===dep),dep);}}
 });
 test('exports enforce disclosure, external capture, actual identifiers and runnable eligibility',async()=>{
  await assert.rejects(()=>distributionPackage({...c,disclosure:''},'website-embed',{origin,loadText}),/disclosure/);
@@ -36,3 +36,5 @@ test('versioned workspace persistence preserves previous curation and configurat
  const storage={value:'',getItem(){return this.value},setItem(k,v){this.value=v}};
  const state={favorites:['old'],collections:[{id:'c',name:'Collection',assetIds:['old']}],remixes:[{id:'r',config:{purpose:'keep'}}],distributions:[{id:'d',name:'Partner',config:normalizeDistribution(c)}]};writeWorkspaceState(state,storage);const restored=readWorkspaceState(storage);assert.equal(restored.distributions[0].config.brand,'Test brand');assert.deepEqual(restored.favorites,['old']);assert.equal(restored.remixes[0].config.purpose,'keep');
 });
+
+test('ZIP validation rejects changed payload bytes before download',async()=>{const files=[{name:'entry.txt',bytes:'approved'}];await assert.rejects(()=>validateStoredZip(createZip(files),[{name:'entry.txt',bytes:'modified'}]),/do not match/);});

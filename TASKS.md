@@ -5,7 +5,7 @@
 ## Sequence D — active release
 
 - [x] Distribution workspace, three calculator adapters, four validated kit types, attribution, lead magnet and commercialization briefs, versioned saved state.
-- [x] 89 regression tests and eight browser acceptance workflows, including three isolated standalone packages.
+- [x] 89 regression tests plus six focused compatibility/integrity checks and eight browser acceptance workflows, including three isolated standalone packages.
 - [ ] Delivery: required CI, squash merge, Git-integrated Vercel production and canonical smoke verification.
 - Issue #99: toolkit delivered locally; live capture/attribution endpoint remains unconfigured. Issue #100: filters completed; imported component rights/runtime acceptance remains open.
 

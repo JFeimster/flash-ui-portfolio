@@ -1,7 +1,7 @@
 import {WIDGETS,KIT_TYPES,normalizeDistribution,attributionUrl,hostedWidget,embedCode,commercializationBrief,distributionPackage,destinationUrl} from './asset-distribution-core.mjs';
 import {readWorkspaceState,writeWorkspaceState} from './portfolio-workspace-core.mjs';
 import {loadBuildQueue,saveBuildQueue,createBuildConfiguration} from './product-factory-core.mjs';
-import {createZip} from './zip-store.mjs';
+import {createZip,validateStoredZip} from './zip-store.mjs';
 import {normalizeCatalog} from './catalog-core.mjs';
 const $=id=>document.getElementById(id),form=$('settings');let products=[],current=null,activeId='',config={},state=readWorkspaceState();
 const status=text=>$('status').textContent=text;
@@ -48,7 +48,7 @@ async function init(){
  if(params.get('context')==='tool-factory'){const raw=sessionStorage.getItem('flash-ui-distribution-handoff');if(raw){const s=JSON.parse(raw);products.push({id:'tool-factory-handoff',title:s.title||'Tool Factory specification',description:s.description||s.purpose||'Generated tool specification; export runnable source from Tool Factory.',route:'/factory/'});populate();$('product').value='tool-factory-handoff';selectProduct();}}
  $('product').addEventListener('change',action(()=>{activeId='';selectProduct()}));$('productSearch').addEventListener('input',action(populate));$('collection').addEventListener('change',action(populate));form.addEventListener('submit',action(render));
  $('regenerate').onclick=action(()=>{$('brief').value=commercializationBrief(collect(),current);status('Regenerated deterministic brief.');});
- $('exportKit').onclick=action(async()=>{render();const files=await distributionPackage(collect(),$('kit').value,{origin:location.origin,loadText:textFile,entry:current});download(`flash-ui-${$('kit').value}.zip`,createZip(files));status(`Validated ${files.length} files and manifest hashes; ZIP downloaded.`);});
+ $('exportKit').onclick=action(async()=>{render();const files=await distributionPackage(collect(),$('kit').value,{origin:location.origin,loadText:textFile,entry:current});const zip=createZip(files);await validateStoredZip(zip,files);download(`flash-ui-${$('kit').value}.zip`,zip);status(`Validated ${files.length} files and manifest hashes; ZIP downloaded.`);});
  $('copyEmbed').onclick=action(async()=>{render();if(!current.widget)throw Error('No supported widget selected.');await navigator.clipboard.writeText($('embed').value);status('Embed copied.');});
  $('copyLink').onclick=action(async()=>{render();if(!collect().cta)throw Error('Configure a CTA destination.');await navigator.clipboard.writeText($('attribution').value);status('URL copied.');});
  $('exportBrief').onclick=action(()=>download('commercialization.md',$('brief').value,'text/markdown'));
