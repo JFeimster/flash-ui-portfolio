@@ -608,6 +608,12 @@
         }
         selectSource(requestedSource.id);
       }
+      const requestedThemeId = params.get("theme");
+      if (requestedThemeId && transferableThemes.some((theme) => theme.id === requestedThemeId)) {
+        state.options.designStyle = `theme:${requestedThemeId}`;
+        renderAllControls(); syncFieldsFromState(); updateOutput(true);
+        setStatus(`Canonical theme ${requestedThemeId} loaded. Review the generated design direction before copying or building.`);
+      }
       if (requestedSource && params.get("handoff") === "1") {
         try {
           const payload = JSON.parse(sessionStorage.getItem("flash-ui-generator-handoff:v1") || "null");
