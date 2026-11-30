@@ -1,13 +1,15 @@
 # GitHub issue reconciliation — Portfolio OS
 
-This is a **source-backed assessment**, not automatic issue closure. Historical issue numbers overlap later collection batch labels; check each issue's exact acceptance criteria.
+This is a **source-backed assessment of live GitHub issue status as inspected 2026-11-30**, not automatic issue closure. Historical issue numbers overlap later collection batch labels; check each issue's exact acceptance criteria.
 
 | Issue | Original deliverable | Current evidence | Remaining gap / disposition |
 |---|---|---|---|
-| [#97](https://github.com/JFeimster/flash-ui-portfolio/issues/97) | Ordered build queue, saved collections, export/import | `/build/`, `product-factory-core.mjs` implement local queue ordering, statuses and portable JSON | Verify cross-browser persistence failure and duplicate imports, then close only if actual issue criteria pass |
-| [#98](https://github.com/JFeimster/flash-ui-portfolio/issues/98) | Design System and Variant Mixer | `/themes/`, `/compare/` and existing canonical design-theme data | Validate actual theme-transfer workflow and preview compatibility before closure |
-| [#99](https://github.com/JFeimster/flash-ui-portfolio/issues/99) | Revenue and Distribution Toolkit | `/build/`, `/use-asset/` have brief/iframe export and configuration infrastructure | Add source-backed distribution bundle, CTA and disclosure guidance; no fake tracked links |
-| [#100](https://github.com/JFeimster/flash-ui-portfolio/issues/100) | Reusable Component Vault | `data/component-vault.json`, `/build/`, hash-tested source references | Source licensing and independent runnable status remain unverified; do not assert standalone components |
-| [#101](https://github.com/JFeimster/flash-ui-portfolio/issues/101) | One-Click Build Packages | `assets/js/zip-store.mjs`, `data/asset-packages.json`, `/use-asset/`, `/build/` | Validate generated ZIP contract, dependency notes and eligibility across representative source packages |
+| [#97](https://github.com/JFeimster/flash-ui-portfolio/issues/97) | Ordered build queue, saved collections, export/import | `/build/`, `product-factory-core.mjs` implement local queue ordering, statuses and portable JSON | **Closed** on GitHub; core queue and import regression exists. Keep any uncovered cross-browser gap as follow-up, not as a reason to reopen automatically |
+| [#98](https://github.com/JFeimster/flash-ui-portfolio/issues/98) | Design System and Variant Mixer | `/themes/`, `/compare/` and existing canonical design-theme data | **Closed** on GitHub; transfer remains specification/source-backed, not proof of exported working mixed variants |
+| [#99](https://github.com/JFeimster/flash-ui-portfolio/issues/99) | Revenue and Distribution Toolkit | `/build/`, `/use-asset/` have brief/iframe export and configuration infrastructure | **Open** on GitHub. PR #136 added channel-specific distribution handoff and affiliate-disclosure gating; verified live attribution/CRM endpoints and real conversions remain out of scope |
+| [#100](https://github.com/JFeimster/flash-ui-portfolio/issues/100) | Reusable Component Vault | `data/component-vault.json`, `/build/`, hash-tested source references | **Open** on GitHub. Vault exists and hashes are checked, but representative independent import/dependency and licensing verification remain required |
+| [#101](https://github.com/JFeimster/flash-ui-portfolio/issues/101) | One-Click Build Packages | `assets/js/zip-store.mjs`, `data/asset-packages.json`, `/use-asset/`, `/build/` | **Closed** on GitHub. PR #136 added source SHA-256 manifest and ZIP browser acceptance; no implication of external deployment |
 
 **No issue should be closed solely because its historical batch number appears in another merged PR.** Document exact verification before changing external issue state.
+
+**Issue counts:** 3 closed (#97, #98, #101); 2 open (#99, #100). Do not flip issue state without completing its remaining acceptance criteria. Reconcile this file against live GitHub state on future releases.

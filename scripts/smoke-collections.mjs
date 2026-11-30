@@ -13,14 +13,24 @@ try{
  await page.locator('#search').fill('automation');
  assert.ok(Number((await page.locator('#count').textContent()).split(' ')[0])>0,'collection search narrows results');
  await page.locator('#reset').click();
+ await page.locator('#count').getByText(registry.collections.length+' of '+registry.collections.length+' collections').waitFor();
  for(const group of registry.collections.filter(x=>x.dataPath.startsWith('/data/collections/'))){
   await visit(group.url);
   await page.locator('#count').getByText(group.count+' of '+group.count+' product ideas').waitFor();
   await page.locator('#cards .idea-card').first().click();
+  const first=await page.locator('#inspector h2').textContent();
+  assert.ok(first?.trim(),'detail inspector should load the first source-backed idea');
   assert.ok((await page.locator('#inspector').textContent()).includes('Acceptance criteria'),'specification should include practical acceptance criteria');
   await page.locator('#search').fill('zz-no-match-'+group.id);
   await page.locator('#count').getByText('0 of '+group.count+' product ideas').waitFor();
  }
+ const sourceCounts=await Promise.all(registry.collections.map(async group=>{
+  const data=JSON.parse(await readFile(new URL('..'+group.dataPath,import.meta.url),'utf8'));
+  assert.equal(data.entries.length,group.count,'Collection source count must match registry: '+group.id);
+  assert.equal(data.entries.filter(x=>x.status==='functional-prototype').length,group.workingCount||0,'Working tool count must match source: '+group.id);
+  return data.entries.length;
+ }));
+ assert.equal(sourceCounts.reduce((n,x)=>n+x,0),registry.totalConcepts,'Registry totals must be derived from source data');
  const uniquePaths=new Set();
  for(const group of registry.collections){
   const data=JSON.parse(await readFile(new URL('..'+group.dataPath,import.meta.url),'utf8'));
