@@ -11,7 +11,7 @@ test('maintenance triage preserves evidence and exact source exception categorie
  const counts=queue.items.reduce((a,x)=>(a[x.group]=(a[x.group]||0)+1,a),{});
  assert.equal(queue.schema,'flash-ui-maintenance-triage/v1');
  assert.equal(queue.count,source.unresolvedExceptionCount);
- assert.deepEqual(counts,queue.summary);
+ assert.deepEqual(counts,{preview:queue.summary.preview,route:queue.summary.routes,archive:queue.summary.archives,framework:queue.summary.frameworks});
  assert.equal(queue.items.filter(x=>x.status==='override-candidate').length,5);
  assert.equal(queue.items.filter(x=>x.priority==='P0').length,1);
 });
