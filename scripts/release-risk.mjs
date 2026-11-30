@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export function changedFiles(base='origin/main'){
-  const run=(args)=>{try{return execFileSync('git',args,{encoding:'utf8'}).trim().split(/\r?\n/).filter(Boolean)}catch{return[]}};
+  const run=(args)=>execFileSync('git',args,{encoding:'utf8'}).trim().split(/\r?\n/).filter(Boolean);
   return [...new Set([...run(['diff','--name-only',base]),...run(['ls-files','--others','--exclude-standard'])])].sort();
 }
 
@@ -16,6 +16,7 @@ export function classify(files){
     'scripts/import-asset.mjs','scripts/generate-route-resolution.ps1','assets/js/zip-store.mjs',
     'assets/js/lead-capture-core.mjs','data/asset-route-resolution.json','.github/workflows/',
     'api/','assets/js/copilot-api-core.mjs','assets/js/copilot-provider.mjs',
+    'assets/js/portfolio-nav.mjs','assets/css/portfolio-nav.css','assets/js/app.js',
     'scripts/codex-check.mjs','scripts/release-risk.mjs',
     'assets/js/copilot-core.mjs','scripts/codex-ship.ps1'
   ];
