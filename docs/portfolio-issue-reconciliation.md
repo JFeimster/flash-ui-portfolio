@@ -19,4 +19,4 @@ Sequence E adds three verified-reusable, portfolio-owned calculator widget recor
 
 **No issue should be closed solely because its historical batch number appears in another merged PR.** Document exact verification before changing external issue state.
 
-**Issue counts:** For issues #97–#101, three are closed (#97, #98, #101) and two remain open (#99, #100). The separately listed issues #92, #93, #95 and #96 also remain open. Reconcile this file against live GitHub state on future releases.
+**Issue counts:** For issues #97–#101, 3 closed (#97, #98, #101) and 2 open (#99, #100). The separately listed issues #92, #93, #95 and #96 also remain open. Reconcile this file against live GitHub state on future releases.
