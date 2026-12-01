@@ -9,7 +9,8 @@ const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]+/
 
 test('Agent network batch retains every source prompt as a distinct discoverable concept',async()=>{
  const [catalog,external,additions,canonical,discovery,legacy]=await Promise.all([data('idea-directory.json'),data('external-prompt-library.json'),data('idea-prompt-additions.json'),data('site-generator-prompts.json'),data('idea-discovery-index.json'),data('site-registry.json')]);
- assert.equal(canonical.entries.length,169);
+ assert.equal(canonical.entries.length,379);
+ assert.equal(canonical.entries.filter(x=>x.brand==='Flash UI').length,210);
  assert.equal(discovery.entry_count,169);
  assert.equal(external.items.length,305);
  assert.equal(additions.items.length,88);
@@ -21,7 +22,7 @@ test('Agent network batch retains every source prompt as a distinct discoverable
  assert.equal(ids.size,458);
  assert.equal(new Set(catalog.entries.map(x=>norm(x.name))).size,458);
  assert.ok(Array.isArray(legacy)&&legacy.length>0,'legacy deployed registry remains available');
- assert.deepEqual(catalog.entries.slice(0,169).map(x=>x.id),canonical.entries.map(x=>x.id),'canonical IDs and ordering preserved');
+ assert.deepEqual(catalog.entries.slice(0,169).map(x=>x.id),canonical.entries.slice(0,169).map(x=>x.id),'legacy canonical IDs and ordering preserved');
  const cids=new Set(canonical.entries.map(x=>x.id)),eids=new Set([...external.items,...additions.items].map(x=>x.id));
  for(const entry of catalog.entries){
    assert.ok(entry.name&&entry.id&&entry.search_text,entry.id);

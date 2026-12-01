@@ -42,8 +42,25 @@ test('generic collection detail pages are source-aware and searchable',async()=>
  const file=await readFile(new URL('assets/js/collection-detail.mjs',root),'utf8');
  assert.match(file,/navigator.clipboard.writeText/);assert.match(file,/integrationRequirements/);
 });
+test('imported concept specifications link to all 210 canonical build prompts',async()=>{
+ const library=await load('data/site-generator-prompts.json');
+ const ideas=await load('data/ideas-discovery-index.json');
+ const imported=library.entries.filter(entry=>entry.brand==='Flash UI'&&entry.factory?.kind==='site-idea');
+ const publicIdeas=new Map(ideas.ideas.map(idea=>[idea.id,idea]));
+ assert.equal(imported.length,210);
+ for(const entry of imported){
+  const idea=publicIdeas.get(entry.id);assert.ok(idea,`public prompt entry ${entry.id}`);
+  assert.equal(idea.detail_url,`/ideas/${entry.id}/`);
+  assert.ok(entry.prompt.length>100);
+  await stat(new URL(idea.detail_url.slice(1)+'index.html',root));
+  await stat(new URL(`data/idea-prompts/${entry.id}.json`,root));
+ }
+ const renderer=await readFile(new URL('assets/js/collection-detail.mjs',root),'utf8');
+ assert.match(renderer,/Open product build prompt/);
+});
 test('Creator Utility Lab launches stay additive to the 15 source collection entries',async()=>{
  const ids=new Set();
+ let verifiedDeployments=0;
  for(const groupId of ['creator-economy-products','strange-little-tools']){
   const catalog=await load(`data/collections/${groupId}.json`);
   for(const item of catalog.entries){
@@ -51,12 +68,16 @@ test('Creator Utility Lab launches stay additive to the 15 source collection ent
    assert.equal(item.collectionId,groupId);
    assert.equal(item.status,'concept');
    assert.equal(item.demoPath,null);
-   assert.match(item.productionUrl,/^https:\/\//);
-   assert.equal(item.productionDeployment.status,'verified');
-   assert.match(item.productionDeployment.commitSha,/^[a-f0-9]{40}$/);
+   if(item.productionUrl){
+    verifiedDeployments++;
+    assert.match(item.productionUrl,/^https:\/\//);
+    assert.equal(item.productionDeployment.status,'verified');
+    assert.match(item.productionDeployment.commitSha,/^[a-f0-9]{40}$/);
+   }else assert.equal(item.productionDeployment,undefined);
   }
  }
- assert.equal(ids.size,15);
+ assert.equal(verifiedDeployments,15);
+ assert.equal(ids.size,19);
  const renderer=await readFile(new URL('assets/js/collection-detail.mjs',root),'utf8');
  assert.match(renderer,/Launch deployed utility/);
  assert.match(renderer,/launch\.href=item\.productionUrl/);

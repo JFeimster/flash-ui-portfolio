@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const make=(tag,cls,content)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(content!==undefined)e.textContent=content;return e};
 const collectionId=document.body.dataset.collectionId;
 const query=new URLSearchParams(location.search);
-let entries=[],selected='';
+let entries=[],selected='',promptUrls=new Map();
 function itemList(root,title,items){const heading=make('h3','',title);root.append(heading);const ul=make('ul','spec-list');for(const value of items||[])ul.append(make('li','',String(value)));root.append(ul)}
 function show(item){
  const inspector=$('inspector');inspector.replaceChildren();
@@ -20,6 +20,7 @@ function show(item){
  const actions=make('div','calc-actions');
  if(item.demoPath){const a=make('a','primary','Launch working prototype ↗');a.href=item.demoPath;actions.append(a)}
  if(item.productionUrl){const a=make('a','primary','Launch deployed utility ↗');a.href=item.productionUrl;a.target='_blank';a.rel='noopener noreferrer';actions.append(a)}
+ const promptUrl=promptUrls.get(item.id);if(promptUrl){const a=make('a','primary','Open product build prompt ↗');a.href=promptUrl;actions.append(a)}
  const copy=make('button','','Copy complete specification');copy.type='button';
  copy.addEventListener('click',async()=>{const txt=JSON.stringify(item,null,2);try{await navigator.clipboard.writeText(txt);copy.textContent='Copied specification'}catch{copy.textContent='Clipboard unavailable; use browser selection instead'}});
  actions.append(copy);inspector.append(actions);
@@ -45,8 +46,9 @@ function filter(){
 }
 async function init(){
  try{
-  const response=await fetch('/data/collections/'+encodeURIComponent(collectionId)+'.json');if(!response.ok)throw Error('Collection data could not be loaded.');
+  const [response,ideaResponse]=await Promise.all([fetch('/data/collections/'+encodeURIComponent(collectionId)+'.json'),fetch('/data/ideas-discovery-index.json')]);if(!response.ok)throw Error('Collection data could not be loaded.');
   const catalog=await response.json();if(catalog.schema!=='flash-ui-product-collection/v1'||catalog.id!==collectionId||catalog.count!==catalog.entries?.length)throw Error('Invalid collection registry.');
+  if(ideaResponse.ok){const ideas=await ideaResponse.json();promptUrls=new Map((ideas.ideas||[]).map(idea=>[idea.id,idea.detail_url]).filter(([id,url])=>id&&typeof url==='string'&&url.startsWith('/ideas/')))}
   entries=catalog.entries;selected=query.get('idea')||'';
   $('search').value=query.get('q')||'';if(['concept','functional-prototype'].includes(query.get('status')))$('filter').value=query.get('status');
   $('search').addEventListener('input',()=>{filter();const u=new URL(location.href);if($('search').value)u.searchParams.set('q',$('search').value);else u.searchParams.delete('q');history.replaceState(null,'',u.pathname+u.search)});

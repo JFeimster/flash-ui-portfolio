@@ -7,10 +7,10 @@ const load=async p=>JSON.parse(await readFile(new URL(p,root),'utf8'));
 test('shared registry retains original collections and aggregates all new collections',async()=>{
  const registry=await load('data/collections-registry.json');
  assert.equal(registry.schema,'flash-ui-collections/v1');
- assert.equal(registry.collections.length,20);
+ assert.equal(registry.collections.length,45);
  assert.deepEqual(registry.collections.slice(0,3).map(x=>x.count),[25,20,10]);
- assert.equal(registry.totalConcepts,178);
- assert.equal(new Set(registry.collections.map(x=>x.id)).size,20);
+ assert.equal(registry.totalConcepts,388);
+ assert.equal(new Set(registry.collections.map(x=>x.id)).size,45);
  assert.equal((await load('data/mcp-agent-product-ideas.json')).count,25);
  assert.equal((await load('data/funding-agency-automation-ideas.json')).count,20);
  for(const x of registry.collections){

@@ -18,15 +18,17 @@ test('all new JSON parses; derived and candidate files declare schema versions',
   for (const file of await listJson('prompt-indexes')) assert.ok(await load(file), file);
 });
 
-test('discovery maps one-to-one to the 169 canonical generator entries', async () => {
+test('legacy discovery remains one-to-one with its original entries alongside the expanded prompt library', async () => {
   const generator = await load('site-generator-prompts.json');
   const additions = await load('site-generator-prompt-additions.json');
   const ideas = await load('idea-discovery-index.json');
   const groups = await load('asset-groups.json');
   const catalogs = await load('site-generator-catalogs.json');
-  assert.equal(generator.entry_count, 169);
-  assert.equal(generator.entries.length, 169);
+  assert.equal(generator.entry_count, 379);
+  assert.equal(generator.entries.length, 379);
   assert.ok(unique(generator.entries.map(x => x.id)));
+  const legacyEntries = generator.entries.filter(entry => entry.brand !== 'Flash UI');
+  assert.equal(legacyEntries.length, 169);
   assert.equal(additions.entries.length, 64);
   assert.ok(additions.entries.every(x => generator.entries.some(entry => entry.id === x.id)));
   const masterThemes = await load('transferable-design-themes.json');
@@ -34,7 +36,7 @@ test('discovery maps one-to-one to the 169 canonical generator entries', async (
   assert.deepEqual(catalogs.designStyles.map(x => x.id), [...expectedBuiltins, ...masterThemes.themes.map(theme => `theme:${theme.id}`), 'custom']);
   assert.ok(unique(catalogs.designStyles.map(x => x.id)));
   assert.equal(ideas.entry_count, 169);
-  assert.deepEqual(ideas.entries.map(x => x.id), generator.entries.map(x => x.id));
+  assert.deepEqual(ideas.entries.map(x => x.id), legacyEntries.map(x => x.id));
   const groupIds = new Set(groups.groups.map(x => x.groupId));
   for (const idea of ideas.entries) {
     assert.equal(idea.canonical_prompt_id, idea.id);
@@ -45,7 +47,7 @@ test('discovery maps one-to-one to the 169 canonical generator entries', async (
   }
 });
 
-test('crosswalk and sparse external indexes retain referential provenance', async () => {
+test('legacy crosswalk and sparse external indexes retain referential provenance', async () => {
   const crosswalk = await load('prompt-source-crosswalk.json');
   const ideas = await load('idea-discovery-index.json');
   const externalIds = new Set(crosswalk.external_entries.map(x => x.external_prompt_id));
