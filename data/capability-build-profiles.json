@@ -1,0 +1,40 @@
+{
+  "schema": "flash-ui-capability-build-profiles/v3",
+  "legacyModes": {
+    "skill": "agent-skill",
+    "remote-mcp": "mcp-connection",
+    "mcp-scaffold": "mcp-server-new",
+    "agent": "ai-agent",
+    "webhook": "webhook-handler"
+  },
+  "profiles": [
+    {"id":"plugin","label":"Plugin","description":"Package platform-supported skills, connections, hooks and resources.","defaultPlatforms":["chatgpt","codex"],"questions":["components","source","permissions","testing"]},
+    {"id":"agent-skill","label":"Agent Skill","description":"Reusable instructions with optional references and test cases.","defaultPlatforms":["generic-agent-skill"],"questions":["source","skillInstructions","skillExamples"]},
+    {"id":"mcp-server-new","label":"MCP Server — Build New","description":"Plan or implement a server exposing real MCP tools.","defaultPlatforms":["neutral-spec"],"questions":["toolContracts","transport","providerDocs","permissions","tenantScope","businessRules","implementation","testing"]},
+    {"id":"mcp-connection","label":"MCP Connector — Existing","description":"Configure an already existing MCP server without inventing endpoints.","defaultPlatforms":["chatgpt"],"questions":["transport","endpoint","providerDocs","permissions","tenantScope","testing"]},
+    {"id":"ai-agent","label":"AI Agent","description":"Define an agent's duties, tool boundaries and runtime.","defaultPlatforms":["neutral-spec"],"questions":["source","permissions","runtime","testing"]},
+    {"id":"agent-team","label":"Agent Team","description":"Coordinate several agents, handoffs and permissions.","defaultPlatforms":["neutral-spec"],"questions":["source","runtime","permissions","testing"]},
+    {"id":"tool-function","label":"Tool / Function","description":"Design a callable, auditable operation and its schema.","defaultPlatforms":["neutral-spec"],"questions":["toolContracts","providerDocs","permissions","testing"]},
+    {"id":"api-connector","label":"API Integration","description":"Provider operations, schemas, authorization and error treatment.","defaultPlatforms":["neutral-spec"],"questions":["providerDocs","permissions","tenantScope","testing"]},
+    {"id":"workflow-automation","label":"Workflow / Automation","description":"Triggers, branches, retries and explicit write approvals.","defaultPlatforms":["neutral-spec"],"questions":["source","permissions","runtime","testing"]},
+    {"id":"webhook-handler","label":"Webhook / Event Handler","description":"Event contracts, request validation and replay protection.","defaultPlatforms":["neutral-spec"],"questions":["source","providerDocs","permissions","testing"]},
+    {"id":"cli-script","label":"CLI / Script","description":"Safe scripts, modules, parameters and tests.","defaultPlatforms":["powershell"],"questions":["source","runtime","testing"]},
+    {"id":"hybrid-agent-mcp","label":"Hybrid Agent + MCP","description":"Combined agent, skills and MCP components without duplicated files.","defaultPlatforms":["chatgpt","codex"],"questions":["source","components","toolContracts","transport","providerDocs","permissions","tenantScope","runtime","testing"]}
+  ],
+  "questionDefinitions": {
+    "source":{"label":"Original source or complete instructions","kind":"textarea","help":"Leave empty if this is a concept; do not invent source instructions."},
+    "skillInstructions":{"label":"Skill instructions","kind":"textarea","help":"Paste approved reusable skill instructions."},
+    "skillExamples":{"label":"Example tasks","kind":"textarea","help":"Optional accepted examples, one per line."},
+    "components":{"label":"Components","kind":"components","help":"Select skills, MCP, tools and optional agent pieces."},
+    "toolContracts":{"label":"Proposed tools","kind":"tools","help":"Tool names can be proposed, but schemas and implementations remain unverified."},
+    "transport":{"label":"MCP transport","kind":"select","options":["not-selected","streamable-http","stdio","legacy-sse"]},
+    "endpoint":{"label":"Actual MCP endpoint","kind":"url","help":"Enter only a real owned/provider-documented server URL; never a made-up one."},
+    "providerDocs":{"label":"Provider documentation / source contracts","kind":"textarea","help":"Official API documents or imported source, not guessed endpoints."},
+    "permissions":{"label":"Permissions / scopes / consent","kind":"textarea","help":"Describe authorized read and write scopes. Do not paste credentials."},
+    "tenantScope":{"label":"Tenant isolation and account coverage","kind":"textarea","help":"Describe data-owner authorization, cross-tenant boundaries and source coverage."},
+    "businessRules":{"label":"Business / accounting policy","kind":"textarea","help":"Define deterministic calculation rules and provenance."},
+    "implementation":{"label":"Implementation status","kind":"select","options":["concept-only","original-source-supplied","existing-server-source","existing-running-server"]},
+    "runtime":{"label":"Runtime / language / environment","kind":"textarea","help":"Do not claim a functional runtime unless the implementation and tests exist."},
+    "testing":{"label":"Test fixtures and verified evidence","kind":"textarea","help":"Evidence-backed tests only; leave empty if tests have not been executed."}
+  }
+}

@@ -1,0 +1,113 @@
+/** Batch 29A interface enhancement. Mounts alongside original factory without changing legacy modules.
+ * Original factory remains accessible via 'Classic builder'. No outside writes or integrations.
+ */
+import {normalizeBuild,questionsFor,prefillBuildFromIdea,parseProposedTools,PRODUCT_TYPES,PLATFORMS,hasSensitiveValue} from './capability-build-profile-core.mjs';
+import {artifactPlan} from './capability-artifact-core.mjs';
+import {evaluateBuild} from './capability-validation-core.mjs';
+import {preparePackage} from './capability-report-generator.mjs';
+import {localSearch,normalizeFederatedResponse,sourceLink} from './capability-discovery-core.mjs';
+import {zipBytes} from './capability-factory-core.mjs';
+import {validateGeneratedZip} from './capability-zip-validation.mjs';
+const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LABELS={plugin:'Plugin','agent-skill':'Agent Skill','mcp-server-new':'MCP Server — Build New','mcp-connection':'MCP Connection — Existing','ai-agent':'AI Agent','agent-team':'Agent Team','tool-function':'Tool / Function','api-connector':'API Integration','workflow-automation':'Workflow / Automation','webhook-handler':'Webhook / Event Handler','cli-script':'CLI / Script','hybrid-agent-mcp':'Hybrid Agent + MCP'};
+const PLABEL={chatgpt:'ChatGPT',codex:'Codex','claude-code':'Claude Code',claude:'Claude',opencode:'OpenCode',powershell:'PowerShell',cursor:'Cursor','gemini-cli':'Gemini CLI','github-copilot':'GitHub Copilot','generic-agent-skill':'Generic Agent Skill','standalone-mcp':'Standalone MCP','neutral-spec':'Implementation Spec'};
+const STAGES=['Find or start','Product & platforms','Configure','Validate & fix','Review & export'];
+let model=normalizeBuild({name:'',productType:'agent-skill',targetPlatforms:['generic-agent-skill']}),ideaCatalog=[],examples=[],step=1,files=null,selectedFile='',filter='';
+const help={source:'Original source, if available. Do not paste credentials or confidential source into a public site.',skillInstructions:'Paste approved skill instructions only. Missing original instructions cannot be reconstructed from metadata.',skillExamples:'One example task per line.',providerDocs:'Supply actual API documentation or OpenAPI sources; unverified assumptions remain missing.',permissions:'Define scopes, consent, roles and required approval before writes.',tenantScope:'Which tenant and accounts may this product access?',businessRules:'For FinOps: coverage, reconciliation rules, currencies, timestamps and forecasts.',testing:'Only record actual executed test evidence. No tests are run by this builder.',runtime:'Runtime/language is a specification unless source and tests are supplied.',endpoint:'Never supply a placeholder endpoint. A plausible URL is not proof of connectivity.',toolContracts:'Edit proposed tool names, one per line. Names do not imply schemas or execution.'};
+const short=s=>String(s||'').slice(0,5000);
+function inputValue(key){return model[key]||''}
+function update(patch){model=normalizeBuild({...model,...patch});files=null;renderTree();renderSummary()}
+function initial(){
+ const hero=document.querySelector('.hero'),old=document.querySelector('.factory-shell'),starter=document.querySelector('.starter-section');if(!hero||!old)return;
+ old.hidden=true;if(starter)starter.hidden=true;
+ const holder=document.createElement('section');holder.id='capabilityV3';holder.className='capv3';holder.innerHTML=`<div class="capv3-top"><div><span class="capv3-eyebrow">CAPABILITY FACTORY / BATCH 29</span><h2>Build the right package. <em>Know what's missing.</em></h2><p>Choose a product and platform, answer relevant questions, validate evidence and export a clearly labeled draft.</p></div><button type="button" id="capv3-classic">Classic builder</button></div><nav id="capv3-stepper" class="capv3-stepper" aria-label="Builder steps"></nav><div class="capv3-grid"><div class="capv3-main" id="capv3-main"></div><aside class="capv3-side"><div class="capv3-sidehead"><strong>Live package tree</strong><span id="capv3-count"></span></div><p id="capv3-summary"></p><div id="capv3-tree" class="capv3-tree"></div><p class="capv3-hint">Draft, structural, and operational readiness are different. No server or installation is created here.</p></aside></div>`;
+ hero.after(holder);
+ $('capv3-classic').addEventListener('click',()=>{old.hidden=false;if(starter)starter.hidden=false;holder.hidden=true;old.scrollIntoView({behavior:'smooth'});});
+ render();loadData();
+}
+async function loadData(){
+ try{
+  const [ideas,ex]=await Promise.all([fetch('/data/mcp-agent-product-ideas.json').then(x=>x.ok?x.json():{entries:[]}),fetch('/data/capability-examples.json').then(x=>x.ok?x.json():{entries:[]})]);
+  ideaCatalog=Array.isArray(ideas.entries)?ideas.entries:[];examples=Array.isArray(ex.entries)?ex.entries:[];
+  const p=new URLSearchParams(location.search),id=p.get('idea');
+  if(id){const idea=ideaCatalog.find(x=>x.id===id);if(idea){model=prefillBuildFromIdea(idea);step=2;}}
+  const searchPrefill=p.get('search');if(searchPrefill){step=1;}
+  const fid=p.get('fundingIdea');if(fid){
+   try{const d=await fetch('/data/funding-agency-automation-ideas.json').then(x=>x.json());const e=(d.entries||[]).find(x=>x.id===fid);if(e){model=normalizeBuild({name:e.id||e.title,description:e.description||e.title,productType:'workflow-automation',instructions:'DRAFT funding agency concept; original implementation source not supplied.',sourceStatus:'concept-only',assetId:fid,sourceType:'library-concept'});step=2;}}catch{}
+  }
+  render();if(searchPrefill&&$('capv3-search')){$('capv3-search').value=searchPrefill;$('capv3-search-local').click()}
+ }catch(e){setNotice('Ideas could not be loaded. You can still build from a blank project.');}
+}
+function setNotice(s){const node=$('capv3-notice');if(node)node.textContent=s;}
+function renderStepper(){
+ const root=$('capv3-stepper');root.replaceChildren();STAGES.forEach((name,i)=>{const b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+name;b.className=step===i+1?'active':'';b.setAttribute('aria-current',step===i+1?'step':'false');b.onclick=()=>{step=i+1;render()};root.append(b)});
+}
+function render(){renderStepper();const root=$('capv3-main');root.innerHTML='';root.insertAdjacentHTML('beforeend',`<p class="capv3-notice" id="capv3-notice" role="status"></p>`);
+ if(step===1)renderStart(root);else if(step===2)renderArchitecture(root);else if(step===3)renderQuestions(root);else if(step===4)renderValidation(root);else renderExport(root);
+ renderTree();renderSummary();
+}
+function nav(root,forward='Continue'){const r=document.createElement('div');r.className='capv3-actions';if(step>1){const b=document.createElement('button');b.textContent='← Back';b.onclick=()=>{step--;render()};r.append(b)}if(step<5){const b=document.createElement('button');b.className='primary';b.textContent=forward+' →';b.onclick=()=>{step++;render()};r.append(b)}root.append(r)}
+function renderStart(root){
+ root.insertAdjacentHTML('beforeend',`<h3>Start with a product idea or authentic source</h3><p class="capv3-sub">Search the 25 built-in ideas, use one of the four examples, or start from scratch. External listings are references only.</p><label>Search local ideas<input type="search" id="capv3-ideas" placeholder="Try: fintech, broker, compliance, FinOps"></label><div id="capv3-idearesults" class="capv3-cardlist"></div><div class="capv3-row"><button id="capv3-empty">Blank product</button><label class="capv3-filelabel">Load text source <input id="capv3-upload" type="file" accept=".md,.txt,.json,text/plain,application/json"></label></div><hr/><h4>Starter examples</h4><div id="capv3-examples" class="capv3-cardlist"></div><hr/><h4>Search existing capabilities</h4><p class="capv3-sub">Local search works offline. Public directory requests are sent only after you choose Search external, and require the read-only API route.</p><label>Capability keyword<input type="search" id="capv3-search" placeholder="financial reconciliation MCP"></label><div class="capv3-row"><button id="capv3-search-local">Search Flash UI</button><button id="capv3-search-external">Search external directories</button></div><div id="capv3-discovery" class="capv3-cardlist"></div><p class="capv3-sub">Direct directories: <a href="https://skills.sh/" target="_blank" rel="noopener noreferrer">skills.sh</a> · <a href="https://registry.modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer">MCP Registry</a> · <a href="https://github.com/search?type=repositories" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://claude.com/marketplace/plugins" target="_blank" rel="noopener noreferrer">Claude</a> · <a href="https://www.powershellgallery.com/" target="_blank" rel="noopener noreferrer">PowerShell</a>. Links do not indicate live connected search.</p>`);
+ const local=$('capv3-ideas'),renderIdeas=()=>{const matches=localSearch(ideaCatalog,local.value);$('capv3-idearesults').replaceChildren();matches.slice(0,8).forEach(r=>{const b=document.createElement('button');b.className='capv3-choice';b.textContent=r.title+' · '+r.description;b.onclick=()=>{const e=ideaCatalog.find(x=>x.id===r.linkedIdeaId);model=prefillBuildFromIdea(e);step=2;render()};$('capv3-idearesults').append(b)});};local.oninput=renderIdeas;renderIdeas();
+ $('capv3-empty').onclick=()=>{model=normalizeBuild({name:'',productType:'agent-skill'});step=2;render()};
+ $('capv3-upload').onchange=async(e)=>{const f=e.target.files?.[0];if(!f)return;if(f.size>150000)setNotice('File over 150 KB: use repository import/review instead of browser text import.');else{const contents=await f.text();if(hasSensitiveValue(contents)){setNotice('Potential credentials detected; input was not imported.');return}model=normalizeBuild({...model,name:model.name||f.name.replace(/\.[^.]+$/,''),source:contents,instructions:contents,sourceStatus:'original-source-supplied'});step=2;render()}};
+ for(const e of examples){const b=document.createElement('button');b.className='capv3-choice';b.textContent=e.name+' — '+e.description;b.onclick=()=>{model=normalizeBuild({...e,sourceStatus:'concept-only',sourceType:'illustrative-example'});step=2;render()};$('capv3-examples').append(b)}
+ $('capv3-search-local').onclick=()=>showSearch(localSearch(ideaCatalog,$('capv3-search').value),[{id:'flash-ui',status:'connected'}]);
+ $('capv3-search-external').onclick=async()=>{const q=$('capv3-search').value.trim();if(q.length<3){setNotice('Enter at least three characters.');return}setNotice('Contacting configured read-only discovery endpoints; search query leaves this browser.');try{const r=await fetch('/api/capability-discovery?q='+encodeURIComponent(q)+'&sources=mcp-official,github,skills-sh');if(!r.ok)throw Error('Discovery API unavailable (HTTP '+r.status+')');const result=normalizeFederatedResponse(await r.json());showSearch(result.results,result.sourceStatuses);setNotice('Results reflect listings, not confirmed compatibility or installation.')}catch(e){showSearch([], [{id:'mcp-official',status:'unavailable'},{id:'github',status:'unavailable'},{id:'skills-sh',status:'requires-config'}]);setNotice(e.message+'; use linked directories below.')}};
+ nav(root);
+}
+function showSearch(results,statuses){const el=$('capv3-discovery');if(!el)return;el.replaceChildren();for(const s of statuses){const p=document.createElement('p');p.className='capv3-sub';const link=sourceLink(s.id,$('capv3-search')?.value||'');p.append(document.createTextNode(s.id+': '+s.status+' '));if(link){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open directory ↗';p.append(a)}el.append(p)}
+ if(!results.length){const p=document.createElement('p');p.className='capv3-sub';p.textContent='No verified listings available from selected sources.';el.append(p)}
+ for(const r of results.slice(0,30)){
+  const card=document.createElement('div');card.className='capv3-result';const h=document.createElement('strong');h.textContent=r.title;const p=document.createElement('p');p.textContent=r.description||'No listing description';const row=document.createElement('div');row.className='capv3-row';
+  const link=document.createElement('a');link.href=r.source.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='View listing';row.append(link);
+  const inspect=document.createElement('button');inspect.textContent='Inspect metadata';inspect.onclick=()=>setNotice('Source: '+r.source.id+' · Publisher: '+(r.publisher||'unknown')+' · License: '+(r.trust?.license||'unknown')+'. Runtime and security were not verified.');row.append(inspect);
+  const compare=document.createElement('button');compare.textContent='Compare';compare.onclick=()=>setNotice('Comparison: '+r.title+' is an external listing reference. No compatibility has been proven with '+(model.name||'the current draft')+'. Compare upstream docs and license before reuse.');row.append(compare);
+  const use=document.createElement('button');use.textContent='Use as reference';use.onclick=()=>{update({sourceReference:{id:r.id,title:r.title,url:r.source.url,source:r.source.id}});setNotice('Reference saved to this in-memory draft. Source code was not imported or installed.')};row.append(use);
+  card.append(h,p,row);el.append(card)
+ }
+}
+function renderArchitecture(root){
+ root.insertAdjacentHTML('beforeend','<h3>What are you building?</h3><p class="capv3-sub">Choose product type independently from platforms. Incompatible targets export a specification, not fictional executable code.</p><div id="capv3-types" class="capv3-types"></div><h3>Where should it work?</h3><div id="capv3-platforms" class="capv3-platforms"></div><label>Source stage<select id="capv3-sourceStatus"><option value="concept-only">Concept only</option><option value="original-source-supplied">Original instructions/source supplied</option><option value="existing-server-source">Existing implementation source</option><option value="existing-running-server">Existing running integration (self-declared)</option></select></label>');
+ for(const id of PRODUCT_TYPES){const b=document.createElement('button');b.className='capv3-choice'+(model.productType===id?' selected':'');b.textContent=LABELS[id];b.onclick=()=>{const defaults=normalizeBuild({productType:id}).targetPlatforms;update({productType:id,targetPlatforms:defaults,components:id==='plugin'?['skill']:model.components});render()};$('capv3-types').append(b)}
+ for(const id of PLATFORMS){const label=document.createElement('label');label.className='capv3-chip';const input=document.createElement('input');input.type='checkbox';input.checked=model.targetPlatforms.includes(id);input.onchange=()=>{const selected=input.checked?[...model.targetPlatforms,id]:model.targetPlatforms.filter(v=>v!==id);update({targetPlatforms:selected.length?selected:['neutral-spec']});render()};label.append(input,document.createTextNode(PLABEL[id]||id));$('capv3-platforms').append(label)}
+ $('capv3-sourceStatus').value=model.sourceStatus;$('capv3-sourceStatus').onchange=e=>update({sourceStatus:e.target.value});nav(root);
+}
+function fieldHtml(id){const label=help[id]?id.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase()):id;
+ if(id==='components')return '<fieldset class="capv3-fieldset"><legend>Plugin components</legend>'+['skill','mcp','tools','agent','webhook'].map(c=>`<label class="capv3-chip"><input type="checkbox" data-component="${c}" ${model.components.includes(c)?'checked':''}> ${c}</label>`).join('')+'</fieldset>';
+ if(id==='toolContracts')return `<label>Proposed tool names (one per line)<textarea data-field="toolContracts" rows="${Math.max(4,model.tools.length+1)}" placeholder="get_cash_position\nforecast_cash_flow">${esc(model.tools.map(t=>t.name).join('\n'))}</textarea><small>${esc(help[id])}</small></label>`;
+ if(id==='implementation')return `<label>Implementation stage<select data-field="sourceStatus">${['concept-only','original-source-supplied','existing-server-source','existing-running-server'].map(x=>`<option value="${x}" ${model.sourceStatus===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+ if(id==='transport')return `<label>MCP transport<select data-field="transport">${['not-selected','streamable-http','stdio','legacy-sse'].map(x=>`<option value="${x}" ${model.transport===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
+ return `<label>${esc(label)}${id==='endpoint'?`<input type="url" data-field="endpoint" value="${esc(inputValue(id))}" placeholder="https://existing-server.example/mcp">`:`<textarea data-field="${id}" rows="${id==='source'?7:3}">${esc(inputValue(id))}</textarea>`}<small>${esc(help[id]||'')}</small></label>`;
+}
+function renderQuestions(root){
+ root.insertAdjacentHTML('beforeend',`<h3>Configure: ${esc(LABELS[model.productType])}</h3><p class="capv3-sub">Only questions required by this product type and its components are displayed. You may leave unknown source and permissions blank.</p><label>Product name<input id="capv3-name" value="${esc(model.name)}" placeholder="Autonomous FinOps"></label><label>Purpose<input id="capv3-description" value="${esc(model.description)}" placeholder="Describe intended user outcome"></label>`);
+ const q=questionsFor(model).filter(x=>!['name','description','sourceStatus'].includes(x));
+ for(const key of q)root.insertAdjacentHTML('beforeend',fieldHtml(key));
+ $('capv3-name').oninput=e=>update({name:short(e.target.value)});$('capv3-description').oninput=e=>update({description:short(e.target.value)});
+ for(const el of root.querySelectorAll('[data-field]'))el.addEventListener(el.tagName==='SELECT'?'change':'input',e=>{
+  const key=e.target.dataset.field;if(key==='toolContracts')update({tools:parseProposedTools(e.target.value.split(/\r?\n/).map(s=>s.trim()).filter(s=>/^[a-z][a-z0-9_]*$/.test(s)).map(name=>{const prev=model.tools.find(x=>x.name===name);return prev||{name,description:''}}))});else update({[key]:short(e.target.value)});
+ });
+ for(const el of root.querySelectorAll('[data-component]'))el.onchange=e=>{const c=e.target.dataset.component;update({components:e.target.checked?[...model.components,c]:model.components.filter(x=>x!==c)});render()};
+ if(model.sourceReference)root.insertAdjacentHTML('beforeend',`<p class="capv3-sub">Reference selected: ${esc(model.sourceReference.title)}. This is metadata only; no implementation imported.</p>`);
+ nav(root,'Validate');
+}
+function renderValidation(root){const v=evaluateBuild(model);root.insertAdjacentHTML('beforeend',`<h3>Validation & missing evidence</h3><p class="capv3-sub">${v.summary.pass} checks pass locally · ${v.summary.notSupplied} missing · ${v.summary.unverified} unverified · ${v.summary.blocked} blocked. A structurally plausible draft is not a working runtime.</p><div id="capv3-findings"></div>`);
+ const holder=$('capv3-findings');for(const f of v.checks){const row=document.createElement('div');row.className='capv3-finding';const text=document.createElement('div'),label=document.createElement('strong');label.textContent=f.id+' · '+f.status;const p=document.createElement('p');p.textContent=f.message;text.append(label,p);row.append(text);if(f.fixField){const b=document.createElement('button');b.textContent='Fix';b.onclick=()=>{step=3;render();const field=$('capv3-main').querySelector('[data-field="'+f.fixField+'"]')||$(f.fixField==='name'?'capv3-name':'');field?.focus();field?.scrollIntoView({block:'center',behavior:'smooth'});};row.append(b)}holder.append(row)}nav(root,'Review/export');
+}
+function renderExport(root){
+ try{const p=preparePackage(model);files=p.files;selectedFile=selectedFile&&files[selectedFile]?selectedFile:Object.keys(files)[0];}
+ catch(e){files=null;root.insertAdjacentHTML('beforeend','<h3>Export blocked</h3>');setNotice(e.message)}
+ if(files){root.insertAdjacentHTML('beforeend',`<h3>Generated files · Draft package</h3><p class="capv3-sub">${Object.keys(files).length} real files. Blocked placeholders in the package tree are NOT exported.</p><label>Select file<select id="capv3-filelist" size="8"></select></label><label>File contents<textarea id="capv3-filepreview" rows="14" readonly spellcheck="false"></textarea></label><div class="capv3-actions"><button class="primary" id="capv3-download">Download draft ZIP</button><button id="capv3-handoff">Copy plugin handoff</button></div>`);
+  for(const path of Object.keys(files)){const o=document.createElement('option');o.value=path;o.textContent=path;$('capv3-filelist').append(o)}$('capv3-filelist').value=selectedFile;$('capv3-filepreview').value=files[selectedFile];$('capv3-filelist').onchange=e=>{selectedFile=e.target.value;$('capv3-filepreview').value=files[selectedFile]};
+  $('capv3-download').onclick=async()=>{try{const blob=zipBytes(files),zipCheck=await validateGeneratedZip(blob,Object.keys(files));if(!zipCheck.ok)throw Error(zipCheck.errors.join('; '));const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=model.id+'-draft-v'+model.version+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice('Generated ZIP passed local signature/CRC/path checks ('+zipCheck.entries+' files). No installation or deployment performed.')}catch(e){setNotice('ZIP failed: '+e.message)}};
+  $('capv3-handoff').onclick=async()=>{const payload='Review the attached '+model.id+' draft ZIP for platform-specific implementation. Inspect VALIDATION.json, validation report and source gaps. Do not invent credentials, endpoints, code, working tools, installation or deployment. Do not publish/install/change external state without separate authorization.';try{await navigator.clipboard.writeText(payload);setNotice('Handoff copied.')}catch{setNotice('Clipboard unavailable.')}};
+ }
+ nav(root);
+}
+function renderTree(){const holder=$('capv3-tree');if(!holder)return;holder.replaceChildren();for(const item of artifactPlan(model)){
+ const row=document.createElement('div');row.className='capv3-file '+item.group;const left=document.createElement('span');left.textContent=item.path;left.title=item.reason;const state=document.createElement('small');state.textContent=item.group;row.append(left,state);holder.append(row)
+ }$('capv3-count').textContent=artifactPlan(model).filter(x=>x.exportable).length+' exportable';}
+function renderSummary(){const node=$('capv3-summary');if(!node)return;const v=evaluateBuild(model);node.textContent=(model.name||'Unnamed draft')+' · '+LABELS[model.productType]+' · '+model.targetPlatforms.map(x=>PLABEL[x]||x).join(', ')+' · '+v.summary.blocked+' blockers. No runtime verified.';}
+initial();
