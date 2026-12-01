@@ -21,6 +21,7 @@ function renderDetail(idea){
  section('Monetization');makeList(root,idea.monetization);
  section('Safety boundaries');makeList(root,idea.functionalSpec.guardrails);
  const a=el('a','idea-cta','Use in Capability Factory ↗');a.href='/capabilities/?idea='+encodeURIComponent(idea.id);a.setAttribute('aria-label','Prefill '+idea.title+' in Capability Factory');root.append(a);
+ const similar=el('a','idea-cta','Find similar capabilities ↗');similar.href='/capabilities/?search='+encodeURIComponent(idea.title);root.append(similar);
  const note=el('p','muted','One click preloads editable draft instructions, proposed tools, knowledge requirements and the MCP server scaffold mode.');root.append(note);
 }
 function render(){
